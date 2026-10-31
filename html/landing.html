@@ -1013,13 +1013,23 @@
       });
     }
 
+    function calendarDateFromValue(value) {
+      if (value == null || value === '') return null;
+      var raw = value instanceof Date ? value.toISOString() : String(value).trim();
+      var match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (match) {
+        var local = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        return Number.isNaN(local.getTime()) ? null : local;
+      }
+      var parsed = new Date(raw);
+      if (Number.isNaN(parsed.getTime())) return null;
+      return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+    }
+
     function formatOrganizerEventLabel(event) {
       var name = (event && event.event_name) || ('event ' + ((event && event.id) || ''));
-      var raw = event && event.event_date_start;
-      if (!raw) return name;
-      var parts = String(raw).split('T')[0].split('-');
-      var d = parts.length === 3 ? new Date(+parts[0], +parts[1] - 1, +parts[2]) : new Date(raw);
-      if (Number.isNaN(d.getTime())) return name;
+      var d = calendarDateFromValue(event && event.event_date_start);
+      if (!d) return name;
       return name + ' (' + d.toLocaleDateString() + ')';
     }
 
@@ -1384,7 +1394,10 @@
       clientEvents.forEach(event => {
         const option = document.createElement('option');
         option.value = event.id;
-        const startDate = event.event_date_start ? new Date(event.event_date_start).toLocaleDateString() : '';
+        const startDate = (function () {
+          var d = calendarDateFromValue(event.event_date_start);
+          return d ? d.toLocaleDateString() : '';
+        }());
         const status = event.active ? 'active' : 'pending';
         option.textContent = event.event_name + ' (' + startDate + ') - ' + status;
         select.appendChild(option);
@@ -2286,8 +2299,9 @@
     var liveScheduleViewerPickerState = { clientId: '', items: [], mode: 'viewer' };
 
     function formatLiveScheduleOptionLabel(item) {
-      var date = item.eventDateStart
-        ? new Date(item.eventDateStart).toLocaleDateString(undefined, {
+      var d = calendarDateFromValue(item.eventDateStart);
+      var date = d
+        ? d.toLocaleDateString(undefined, {
           year: 'numeric',
           month: 'short',
           day: 'numeric'
@@ -2414,10 +2428,8 @@
 
     function formatEventResultsOptionLabel(item) {
       var name = (item && item.eventName) || ('event ' + ((item && item.eventId) || ''));
-      var dateRaw = item && item.eventDateStart;
-      if (!dateRaw) return name;
-      var d = new Date(dateRaw);
-      if (Number.isNaN(d.getTime())) return name;
+      var d = calendarDateFromValue(item && item.eventDateStart);
+      if (!d) return name;
       var y = d.getFullYear();
       var m = String(d.getMonth() + 1).padStart(2, '0');
       var day = String(d.getDate()).padStart(2, '0');

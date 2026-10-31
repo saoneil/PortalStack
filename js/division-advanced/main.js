@@ -7,7 +7,7 @@ import {
   moveSelectedAthletesLocally, combineSoloDivisionsLocally, countSoloDivisions, setDivisionNameQuery,
   renderDrawPreviewPanels, closeTemplatePicker, toggleTemplatePicker, deleteDivisionTemplate,
   setLeafDivisionName, removeLeafAtIndex, applySimplifiedDivisionNames, applyDescriptiveDivisionNames,
-  fillMissingDescriptiveDivisionNames
+  fillMissingDescriptiveDivisionNames, calendarDateFromValue
 } from './ui.js';
 import { divisionTitleFromSpec } from './merge-division.js';
 import { initPatternForm, bindPatternForm, collectPatternFormPayload } from './pattern-form.js';
@@ -326,8 +326,8 @@ function resetSessionData() {
 function isEventLiveToday() {
   const event = state.events.find((e) => String(e.id) === String(state.eventId));
   if (!event) return false;
-  const start = event.event_date_start ? new Date(event.event_date_start) : null;
-  const end = event.event_date_end ? new Date(event.event_date_end) : start;
+  const start = event.event_date_start ? calendarDateFromValue(event.event_date_start) : null;
+  const end = event.event_date_end ? calendarDateFromValue(event.event_date_end) : start;
   if (!start) return false;
   const today = new Date();
   const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());

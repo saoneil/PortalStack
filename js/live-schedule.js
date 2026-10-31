@@ -2827,9 +2827,23 @@ function bindTimesPanel() {
   });
 }
 
+function calendarDateFromValue(value) {
+  if (value == null || value === '') return null;
+  const raw = value instanceof Date ? value.toISOString() : String(value).trim();
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    const local = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return Number.isNaN(local.getTime()) ? null : local;
+  }
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+}
+
 function formatOptionLabel(item) {
-  const date = item.eventDateStart
-    ? new Date(item.eventDateStart).toLocaleDateString(undefined, {
+  const d = calendarDateFromValue(item.eventDateStart);
+  const date = d
+    ? d.toLocaleDateString(undefined, {
       year: 'numeric',
       month: 'short',
       day: 'numeric'

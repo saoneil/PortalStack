@@ -495,6 +495,19 @@
     (function () {
       window.__daClientEvents = [];
 
+      function calendarDateFromValue(value) {
+        if (value == null || value === '') return null;
+        var raw = value instanceof Date ? value.toISOString() : String(value).trim();
+        var match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (match) {
+          var local = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+          return Number.isNaN(local.getTime()) ? null : local;
+        }
+        var parsed = new Date(raw);
+        if (Number.isNaN(parsed.getTime())) return null;
+        return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+      }
+
       function populateEventSelect(events) {
         var select = document.getElementById('eventSelect');
         if (!select) return;
@@ -502,9 +515,8 @@
         (events || []).forEach(function (event) {
           var option = document.createElement('option');
           option.value = event.id;
-          var startDate = event.event_date_start
-            ? new Date(event.event_date_start).toLocaleDateString()
-            : '';
+          var start = calendarDateFromValue(event.event_date_start);
+          var startDate = start ? start.toLocaleDateString() : '';
           option.textContent = event.event_name + (startDate ? ' (' + startDate + ')' : '');
           select.appendChild(option);
         });

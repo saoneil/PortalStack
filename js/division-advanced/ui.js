@@ -163,10 +163,23 @@ export function escapeHtml(text) {
     .replace(/"/g, '&quot;');
 }
 
+export function calendarDateFromValue(value) {
+  if (value == null || value === '') return null;
+  const raw = value instanceof Date ? value.toISOString() : String(value).trim();
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
 export function formatDate(value) {
   if (!value) return '';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return String(value);
+  const d = calendarDateFromValue(value);
+  if (!d) return String(value);
   return d.toLocaleDateString();
 }
 
@@ -761,8 +774,8 @@ export function combineSoloDivisionsLocally() {
 
 function sortEventsByScheduleDate(events) {
   return (Array.isArray(events) ? events.slice() : []).sort((a, b) => {
-    const aTime = a?.event_date_start ? new Date(a.event_date_start).getTime() : Number.POSITIVE_INFINITY;
-    const bTime = b?.event_date_start ? new Date(b.event_date_start).getTime() : Number.POSITIVE_INFINITY;
+    const aTime = a?.event_date_start ? (calendarDateFromValue(a.event_date_start)?.getTime() ?? Number.POSITIVE_INFINITY) : Number.POSITIVE_INFINITY;
+    const bTime = b?.event_date_start ? (calendarDateFromValue(b.event_date_start)?.getTime() ?? Number.POSITIVE_INFINITY) : Number.POSITIVE_INFINITY;
     const aValid = Number.isFinite(aTime);
     const bValid = Number.isFinite(bTime);
     if (aValid && bValid && aTime !== bTime) return aTime - bTime;
@@ -791,9 +804,7 @@ export async function loadEvents() {
   state.events.forEach((event) => {
     const option = document.createElement('option');
     option.value = event.id;
-    const startDate = event.event_date_start
-      ? new Date(event.event_date_start).toLocaleDateString()
-      : '';
+    const startDate = formatDate(event.event_date_start);
     option.textContent = startDate
       ? `${event.event_name} (${startDate})`
       : String(event.event_name || '');

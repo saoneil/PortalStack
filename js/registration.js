@@ -178,17 +178,16 @@ var MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 
 function parseEventDateParts(value) {
   if (value == null || value === '') return null;
-  if (typeof value === 'string') {
-    var isoMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (isoMatch) {
-      return {
-        year: Number(isoMatch[1]),
-        month: Number(isoMatch[2]) - 1,
-        day: Number(isoMatch[3])
-      };
-    }
+  var raw = value instanceof Date ? value.toISOString() : String(value).trim();
+  var isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return {
+      year: Number(isoMatch[1]),
+      month: Number(isoMatch[2]) - 1,
+      day: Number(isoMatch[3])
+    };
   }
-  var date = value instanceof Date ? value : new Date(value);
+  var date = new Date(raw);
   if (Number.isNaN(date.getTime())) return null;
   return {
     year: date.getFullYear(),
