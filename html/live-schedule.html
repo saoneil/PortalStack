@@ -102,7 +102,23 @@
           </div>
 
           <div class="live-settings-group live-settings-autofill">
-            <button type="button" id="liveAutoFillBtn" class="da-btn da-btn-primary live-settings-btn-lg">Auto-fill</button>
+            <div class="da-dropdown live-autofill-dropdown" id="liveAutoFillDropdown">
+              <button type="button" id="liveAutoFillBtn" class="da-btn da-btn-primary live-settings-btn-lg" aria-haspopup="true" aria-expanded="false" aria-controls="liveAutoFillMenu">Auto-fill</button>
+              <div id="liveAutoFillMenu" class="da-dropdown-menu live-autofill-menu" role="menu" hidden>
+                <button type="button" class="da-dropdown-item" role="menuitem" data-pack-mode="patterns_then_sparring">
+                  <span class="da-dropdown-item-title">Youngest first — patterns then sparring</span>
+                  <span class="da-dropdown-item-meta">Youngest / novice patterns first. Sparring only after those athletes finish patterns; no athlete double-booking. Prefers the same ring. Adds a 30 min lunch mid-day.</span>
+                </button>
+                <button type="button" class="da-dropdown-item" role="menuitem" data-pack-mode="peak_earliest">
+                  <span class="da-dropdown-item-title">Peak speed — earliest finish, no lunch</span>
+                  <span class="da-dropdown-item-meta">Packs every division at the soonest free ring slot. Patterns before sparring; no athlete overlap. Uses all rings hard; no lunch break.</span>
+                </button>
+                <button type="button" class="da-dropdown-item" role="menuitem" data-pack-mode="standard">
+                  <span class="da-dropdown-item-title">Standard — rotate rings</span>
+                  <span class="da-dropdown-item-meta">Places the next division on the next free ring in pack-list order. Does not keep patterns and sparring together. Adds a 30 min lunch mid-day.</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <div class="live-settings-group live-settings-actions">

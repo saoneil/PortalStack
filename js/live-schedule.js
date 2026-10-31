@@ -394,17 +394,20 @@ function openDivisionModal(divisionId) {
 
 function divisionBelt(entry) {
   const athletes = entryAthletes(entry);
-  if (athletes.some((a) => String(a.rank || '').toLowerCase().includes('dan'))) return 'dan';
+  if (athletes.some((a) => {
+    const rank = String(a.rank || '').toLowerCase();
+    return rank.includes('dan') || /black\s*belt/.test(rank);
+  })) return 'dan';
   if (athletes.some((a) => String(a.rank || '').toLowerCase().includes('gup'))) return 'gup';
 
   const ranks = [entry?.rank_min, entry?.rank_max]
     .map((r) => String(r || '').toLowerCase())
     .filter(Boolean);
-  if (ranks.some((r) => r.includes('dan'))) return 'dan';
+  if (ranks.some((r) => r.includes('dan') || /black\s*belt/.test(r))) return 'dan';
   if (ranks.some((r) => r.includes('gup'))) return 'gup';
 
-  const name = String(entry?.division_name || '').toLowerCase();
-  if (/\bdan\b/.test(name)) return 'dan';
+  const name = String(entry?.division_name || entry?.id || '').toLowerCase();
+  if (/\bdan\b/.test(name) || /black\s*belt/.test(name)) return 'dan';
   if (/\bgup\b/.test(name)) return 'gup';
   return 'gup';
 }
@@ -1202,7 +1205,8 @@ function dayTimelineHtml(sched, dayIndex) {
     if (Number(br.day_index || 0) !== Number(dayIndex)) return;
     const duration = breakDuration(br);
     const start = Number(br.start_offset_minutes || 0);
-    const name = br.all_rings ? 'Break · all rings' : 'Break';
+    const name = String(br.label || '').trim()
+      || (br.all_rings ? 'Break · all rings' : 'Break');
     ringsForBreak(br, ringCount).forEach((ring) => {
       byRing[ring].push({
         id,
@@ -1447,7 +1451,7 @@ function renderScratch() {
     const isBreak = Boolean(br);
     const entry = isBreak ? null : catalogEntry(id);
     const name = isBreak
-      ? (br.all_rings ? 'Break · all rings' : 'Break')
+      ? (String(br.label || '').trim() || (br.all_rings ? 'Break · all rings' : 'Break'))
       : (entry?.division_name || id);
     const duration = isBreak ? breakDuration(br) : (entry ? displayDuration(entry, ctx.state) : SLOT);
     const heightSlots = Math.max(1, (duration || SLOT) / SLOT);
@@ -1823,10 +1827,32 @@ function applyDayFieldFromInput(input) {
   renderBoard();
 }
 
-async function autoFillSchedule() {
+function closeAutoFillMenu() {
+  const menu = document.getElementById('liveAutoFillMenu');
+  const btn = document.getElementById('liveAutoFillBtn');
+  if (menu) menu.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleAutoFillMenu() {
+  const menu = document.getElementById('liveAutoFillMenu');
+  const btn = document.getElementById('liveAutoFillBtn');
+  if (!menu || !btn) return;
+  const open = menu.hidden;
+  menu.hidden = !open;
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+async function autoFillSchedule(packMode = 'standard') {
   if (!ctx.canEdit || !ctx.state) return;
   cancelPendingBreak({ silent: true });
+  closeAutoFillMenu();
   clampLocalScheduleBounds();
+  const mode = (
+    packMode === 'patterns_then_sparring'
+    || packMode === 'peak_earliest'
+    || packMode === 'standard'
+  ) ? packMode : 'standard';
   const result = await apiFetch(
     `/api/live-schedule/${encodeURIComponent(ctx.clientId)}/${encodeURIComponent(ctx.eventId)}/pack`,
     {
@@ -1834,16 +1860,23 @@ async function autoFillSchedule() {
       body: JSON.stringify({
         state: ctx.state,
         divisionIds: 'all',
-        replaceExisting: true
+        replaceExisting: true,
+        packMode: mode,
+        insertLunch: mode !== 'peak_earliest'
       })
     }
   );
   ctx.state = result.state;
   markDirty();
   renderViewer();
+  const modeLabel = mode === 'patterns_then_sparring'
+    ? 'Youngest first (patterns then sparring)'
+    : mode === 'peak_earliest'
+      ? 'Peak speed (earliest finish, no lunch)'
+      : 'Standard (rotate rings)';
   showToast(
     result.placed
-      ? `Auto-filled ${result.placed} division${result.placed === 1 ? '' : 's'}.`
+      ? `Auto-filled ${result.placed} division${result.placed === 1 ? '' : 's'} — ${modeLabel}.`
       : (result.skipped
         ? 'Auto-fill finished with placements skipped (check day windows / durations).'
         : 'Auto-fill complete.')
@@ -1851,6 +1884,7 @@ async function autoFillSchedule() {
   logInteraction('live_schedule_auto_fill', {
     eventId: ctx.eventId,
     clientId: ctx.clientId,
+    packMode: mode,
     placed: result.placed || 0,
     skipped: result.skipped || 0
   });
@@ -2651,12 +2685,31 @@ function bindViewerEvents() {
     beginPendingBreak(true);
   });
 
-  document.getElementById('liveAutoFillBtn')?.addEventListener('click', async () => {
+  document.getElementById('liveAutoFillBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleAutoFillMenu();
+  });
+
+  document.getElementById('liveAutoFillMenu')?.addEventListener('click', async (e) => {
+    const item = e.target.closest('[data-pack-mode]');
+    if (!item) return;
+    e.preventDefault();
+    e.stopPropagation();
     try {
-      await autoFillSchedule();
+      await autoFillSchedule(item.getAttribute('data-pack-mode'));
     } catch (err) {
       showToast(err.message || 'Unable to auto-fill schedule.', true);
     }
+  });
+
+  document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('liveAutoFillDropdown');
+    if (!wrap || wrap.contains(e.target)) return;
+    closeAutoFillMenu();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAutoFillMenu();
   });
 
   document.getElementById('liveBoard')?.addEventListener('click', (e) => {

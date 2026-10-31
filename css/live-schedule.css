@@ -421,6 +421,25 @@ html.live-tool.is-placing-break .live-scratch {
   justify-content: center;
 }
 
+.live-autofill-dropdown {
+  position: relative;
+  display: inline-flex;
+}
+
+.live-autofill-menu {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  min-width: min(360px, 88vw);
+  max-width: min(420px, 92vw);
+  z-index: 60;
+}
+
+html.live-tool .live-autofill-menu {
+  border-color: rgba(0, 212, 255, 0.35);
+  background: rgba(18, 18, 18, 0.98);
+}
+
 .live-settings-btn-lg {
   padding: 10px 18px;
   font-size: 15px;
