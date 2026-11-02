@@ -50,8 +50,9 @@ app.use(
         connectSrc: ["'self'"],
         fontSrc: ["'self'", 'data:', "https://fonts.gstatic.com"],
         objectSrc: ["'none'"],
-        frameSrc: ["'self'", 'blob:'],
-        childSrc: ["'self'", 'blob:'],
+        // Warm-Up Area Monitor embeds live scoring apps from Heroku.
+        frameSrc: ["'self'", 'blob:', 'https://*.herokuapp.com'],
+        childSrc: ["'self'", 'blob:', 'https://*.herokuapp.com'],
         workerSrc: ["'self'", 'blob:'],
         // Same-origin iframe for the Draw Creation modal on /landing.
         frameAncestors: ["'self'"],
@@ -228,7 +229,7 @@ app.use((req, res, next) => {
 const loginLimiter = rateLimit({
   windowMs: 10 * 60 * 1000, // 10 minutes
   max: 5,
-  message: 'Too many login attempts. Please try again in 10 minutes',
+  message: { error: 'Too many login attempts. Please try again in 10 minutes' },
   skipSuccessfulRequests: true
 });
 
@@ -236,7 +237,7 @@ const loginLimiter = rateLimit({
 const signupLimiter = rateLimit({
   windowMs: 10 * 60 * 1000, // 10 minutes
   max: 5,
-  message: 'Too many registration attempts. Please try again in 10 minutes',
+  message: { error: 'Too many registration attempts. Please try again in 10 minutes' },
   skipSuccessfulRequests: true
 });
 
@@ -873,6 +874,16 @@ app.get('/umpire-management', requireLogin, requireAdvancedPage, (req, res) => {
     'X-Robots-Tag': 'noindex, nofollow, noarchive'
   });
   res.sendFile(path.join(__dirname, 'html', 'umpire-management.html'));
+});
+
+app.get('/warmup-monitor', requireLogin, requireAdvancedPage, (req, res) => {
+  res.set({
+    'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+    Pragma: 'no-cache',
+    Expires: '0',
+    'X-Robots-Tag': 'noindex, nofollow, noarchive'
+  });
+  res.sendFile(path.join(__dirname, 'html', 'warmup-monitor.html'));
 });
 
 app.get('/digital-id/:clientId/:eventId', (req, res) => {
@@ -2406,6 +2417,110 @@ app.put('/api/umpire-management/events/:eventId/rings', requireLogin, requirePri
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: err.message || 'Unable to update ring count. Please try again shortly.' });
+  }
+});
+
+function isItfCombinedAppType(typeName) {
+  const text = String(typeName || '')
+    .trim()
+    .toLowerCase()
+    .replace(/-/g, '_')
+    .replace(/\s+/g, '_');
+  if (text.includes('itf_combined')) return true;
+  return text.includes('itf') && text.includes('combined');
+}
+
+function pickWarmupScheduleEvent(items, preferredEventId) {
+  const list = Array.isArray(items) ? items : [];
+  if (!list.length) return null;
+  const preferred = String(preferredEventId || '').trim();
+  if (preferred) {
+    const match = list.find((item) => String(item.eventId) === preferred);
+    if (match) return match;
+  }
+  const now = Date.now();
+  const withDates = list
+    .map((item) => ({
+      item,
+      startMs: item.eventDateStart ? new Date(item.eventDateStart).getTime() : NaN
+    }))
+    .filter((row) => Number.isFinite(row.startMs));
+  const upcoming = withDates
+    .filter((row) => row.startMs >= now - (12 * 60 * 60 * 1000))
+    .sort((a, b) => a.startMs - b.startMs);
+  if (upcoming.length) return upcoming[0].item;
+  const past = withDates.sort((a, b) => b.startMs - a.startMs);
+  if (past.length) return past[0].item;
+  return list.slice().sort((a, b) => {
+    const ua = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+    const ub = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+    return ub - ua;
+  })[0];
+}
+
+app.get('/api/warmup-monitor/rings', requireLogin, requirePrincipleUser, async (req, res) => {
+  const clientId = req.session.clientId;
+  try {
+    const rows = await queryAsync(
+      `SELECT ai.id, ai.app_instance_name, ai.app_url, ait.app_instance_type_name
+       FROM app_instances ai
+       LEFT JOIN app_instance_type ait ON ait.id = ai.app_instance_type_id
+       WHERE ai.client_id = ?
+         AND ai.active = 1
+       ORDER BY ai.app_instance_name ASC, ai.id ASC`,
+      [String(clientId)]
+    );
+    const apps = (rows || [])
+      .filter((row) => isItfCombinedAppType(row.app_instance_type_name))
+      .map((row) => ({
+        id: row.id,
+        name: row.app_instance_name || `instance-${row.id}`,
+        appUrl: row.app_url || '',
+        typeName: row.app_instance_type_name || ''
+      }))
+      .filter((row) => row.appUrl);
+
+    const saved = await registrationDivisionStore.listSavedSchedules(clientId);
+    const chosen = pickWarmupScheduleEvent(saved, req.query.eventId);
+    let ringCount = apps.length;
+    let event = null;
+    if (chosen) {
+      const loaded = await registrationDivisionStore.loadPublicSchedule(clientId, chosen.eventId);
+      const state = loaded && loaded.state && typeof loaded.state === 'object' ? loaded.state : null;
+      const fromSchedule = Math.max(1, Math.min(32, Number(state && state.ring_count) || 0));
+      if (fromSchedule) ringCount = fromSchedule;
+      event = loaded && loaded.event
+        ? loaded.event
+        : {
+            id: String(chosen.eventId),
+            clientId: String(clientId || ''),
+            name: chosen.eventName || `event ${chosen.eventId}`
+          };
+    }
+    if (!ringCount) ringCount = Math.max(1, apps.length);
+
+    const instances = [];
+    for (let i = 0; i < ringCount; i += 1) {
+      const app = apps[i] || null;
+      instances.push({
+        id: app ? app.id : null,
+        name: app ? app.name : null,
+        appUrl: app ? app.appUrl : '',
+        typeName: app ? app.typeName : '',
+        ringNumber: i + 1,
+        ringLabel: `Ring ${i + 1}`
+      });
+    }
+
+    res.json({
+      clientId: String(clientId || ''),
+      event,
+      ringCount,
+      instances
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Unable to load warm-up monitor rings.' });
   }
 });
 

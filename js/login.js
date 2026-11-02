@@ -7,6 +7,14 @@ function logInteraction(action, details) {
   }).catch(function() {});
 }
 
+function showLoginMessage(title, message) {
+  if (typeof showPortalMessage === 'function') {
+    return showPortalMessage({ title: title, message: message });
+  }
+  window.alert(message || title);
+  return Promise.resolve();
+}
+
 logInteraction('page_view', { description: 'Login page loaded' });
 
 document.getElementById('loginForm').addEventListener('submit', function(e) {
@@ -22,19 +30,41 @@ document.getElementById('loginForm').addEventListener('submit', function(e) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ client: client, username: username, password: password })
   })
-  .then(function(res) { return res.json().then(function(data) { return { ok: res.ok, data: data }; }); })
+  .then(function(res) {
+    return res.text().then(function(text) {
+      var data = {};
+      try {
+        var parsed = text ? JSON.parse(text) : {};
+        if (typeof parsed === 'string') data = { error: parsed };
+        else if (parsed && typeof parsed === 'object') data = parsed;
+      } catch (err) {
+        data = { error: (text && String(text).trim()) || '' };
+      }
+      if (res.status === 429 && !data.error) {
+        data.error = 'Too many login attempts. Please try again in 10 minutes';
+      }
+      return { ok: res.ok, status: res.status, data: data };
+    });
+  })
   .then(function(result) {
     if (result.data.success && result.data.redirect) {
       logInteraction('login_success', { client: client, username: username });
       window.location.href = result.data.redirect;
     } else {
-      logInteraction('login_error', { client: client, username: username, error: result.data.error || 'unknown' });
-      alert(result.data.error || 'Login failed. Please try again.');
+      var errMsg = result.data.error || 'Login failed. Please try again.';
+      var title = result.status === 429 ? 'too many attempts' : 'login failed';
+      logInteraction('login_error', {
+        client: client,
+        username: username,
+        error: errMsg,
+        status: result.status
+      });
+      showLoginMessage(title, errMsg);
     }
   })
   .catch(function() {
     logInteraction('login_error', { client: client, username: username, error: 'network' });
-    alert('Unable to reach the server. Please try again shortly.');
+    showLoginMessage('connection error', 'Unable to reach the server. Please try again shortly.');
   });
 });
 

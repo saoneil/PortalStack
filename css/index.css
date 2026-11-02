@@ -279,6 +279,84 @@ h1 {
   color: rgba(255, 255, 255, 0.55);
 }
 
+.portal-message-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10002;
+  padding: 20px;
+  padding-top: max(20px, env(safe-area-inset-top));
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+  box-sizing: border-box;
+}
+
+.portal-message-overlay[hidden] {
+  display: none !important;
+}
+
+.portal-message-card {
+  width: 100%;
+  max-width: 420px;
+  background: rgba(33, 33, 33, 0.98);
+  border: 1px solid rgba(0, 212, 255, 0.45);
+  border-radius: 16px;
+  padding: 28px 32px;
+  box-shadow: 0 0 40px #00d4ff88;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.portal-message-title {
+  margin: 0 0 16px;
+  color: #00d4ff;
+  font-size: 22px;
+  text-shadow: 0 0 12px #00d4ff66;
+  font-family: monospace, serif;
+  letter-spacing: 0.05em;
+}
+
+.portal-message-text {
+  margin: 0 0 24px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 15px;
+  line-height: 1.6;
+  font-family: monospace, serif;
+  letter-spacing: 0.04em;
+}
+
+.portal-message-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.portal-message-btn {
+  min-width: 120px;
+  margin: 0;
+  padding: 10px 18px;
+  background: #333;
+  color: #aaa;
+  border: 2px solid #00d4ff;
+  border-radius: 8px;
+  font-family: monospace, serif;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow: 0 0 12px 2px #00d4ff44;
+}
+
+.portal-message-btn:hover,
+.portal-message-btn:focus {
+  background: #444;
+  color: #fff;
+  outline: none;
+  box-shadow: 0 0 16px 4px #00d4ff66;
+}
+
 .pricing-overlay {
   position: fixed;
   inset: 0;

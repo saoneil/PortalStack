@@ -1,6 +1,9 @@
 import { apiFetch } from './api.js';
 import { state } from './state.js';
-import { showConfirmModal, showToast, switchDrawSubtab, renderDrawPreviewPanels, escapeHtml } from './ui.js';
+import {
+  showConfirmModal, showToast, switchDrawSubtab, renderDrawPreviewPanels, escapeHtml,
+  confirmDrawRewrite, eventNickname
+} from './ui.js';
 import { getPatternMeta } from './pattern-form.js';
 import { setDrawEditorEntryResolver } from './draw-editor.js';
 
@@ -496,6 +499,19 @@ async function saveDraft() {
     if (!ok) return;
   }
   if (!state.drawsState) state.drawsState = { format_version: 1, catalog: [] };
+  const existingCount = (state.drawsState.catalog || []).length;
+  if (existingCount > 0) {
+    const eventName = eventNickname() || 'this event';
+    const ok = await confirmDrawRewrite({
+      title: 'save custom division',
+      message: `Saving this custom division regenerates all draws for "${eventName}". Existing draw structure will be rewritten. Continue?`,
+      confirmLabel: 'save and regenerate',
+      liveMessage: `This event is happening TODAY. Regenerating draws for "${eventName}" while scoring is live cannot be undone and may break live results.`,
+      liveConfirmLabel: 'I understand \u2014 save and regenerate',
+      hasExisting: true
+    });
+    if (!ok) return;
+  }
   const savedName = draft.division_name;
   state.drawsState.catalog = [...(state.drawsState.catalog || []), { ...draft }];
   await deps.regenerateDraws();

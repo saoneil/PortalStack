@@ -176,6 +176,59 @@ export function calendarDateFromValue(value) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
+export function isEventLiveToday(eventId = state.eventId) {
+  const event = (state.events || []).find((e) => String(e.id) === String(eventId));
+  if (!event) return false;
+  const start = event.event_date_start ? calendarDateFromValue(event.event_date_start) : null;
+  const end = event.event_date_end ? calendarDateFromValue(event.event_date_end) : start;
+  if (!start) return false;
+  const today = new Date();
+  const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const endDate = end ? new Date(end.getFullYear(), end.getMonth(), end.getDate()) : startDate;
+  return todayDate >= startDate && todayDate <= endDate;
+}
+
+export function eventHasSavedDraws() {
+  if (state.creationStatus?.hasDraws) return true;
+  return (state.drawsState?.catalog || []).length > 0;
+}
+
+/**
+ * Confirm before deleting/rewriting existing draws.
+ * If draws exist and the event is live today, require a second live warning.
+ */
+export async function confirmDrawRewrite({
+  title = 'rewrite draws',
+  message = '',
+  confirmLabel = 'continue',
+  cancelLabel = 'cancel',
+  liveMessage = '',
+  liveConfirmLabel = 'I understand \u2014 continue',
+  hasExisting = null
+} = {}) {
+  const existing = hasExisting == null ? eventHasSavedDraws() : Boolean(hasExisting);
+  if (!existing) return true;
+  const first = await showConfirmModal({
+    title,
+    message,
+    confirmLabel,
+    cancelLabel,
+    danger: true
+  });
+  if (!first) return false;
+  if (!isEventLiveToday()) return true;
+  const eventName = eventNickname() || 'this event';
+  return showConfirmModal({
+    title: 'LIVE EVENT \u2014 FINAL WARNING',
+    message: liveMessage || `This event is happening TODAY. Rewriting draws for "${eventName}" while scoring is live cannot be undone and may break live results.`,
+    confirmLabel: liveConfirmLabel,
+    cancelLabel: 'cancel',
+    danger: true,
+    liveWarning: true
+  });
+}
+
 export function formatDate(value) {
   if (!value) return '';
   const d = calendarDateFromValue(value);

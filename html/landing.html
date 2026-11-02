@@ -143,6 +143,12 @@
             </td>
           </tr>
           <tr>
+            <td>Warm-Up Area Monitor</td>
+            <td>
+              <a href="/warmup-monitor" id="openWarmupMonitorBtn" target="_blank" rel="noopener noreferrer">Open Wall</a>
+            </td>
+          </tr>
+          <tr>
             <td>Get Event Results</td>
             <td>
               <div class="event-results-tool">
@@ -527,6 +533,17 @@
     </div>
   </div>
 
+  <div id="appConfirmOverlay" class="confirm-dialog-overlay" hidden>
+    <div class="confirm-dialog-card" role="dialog" aria-labelledby="appConfirmTitle" aria-modal="true">
+      <h3 id="appConfirmTitle" class="confirm-dialog-title">confirm</h3>
+      <p id="appConfirmText" class="confirm-dialog-text"></p>
+      <div class="confirm-dialog-actions">
+        <button type="button" id="appConfirmCancelBtn" class="action-btn confirm-dialog-btn">cancel</button>
+        <button type="button" id="appConfirmOkBtn" class="action-btn confirm-dialog-btn confirm-dialog-btn-danger">confirm</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Logging helper: sends interaction data to the server
     function logInteraction(action, details) {
@@ -666,6 +683,55 @@
         };
 
         okBtn.addEventListener('click', onOk);
+        overlay.addEventListener('click', onOverlay);
+        document.addEventListener('keydown', onKey);
+        okBtn.focus();
+      });
+    }
+
+    function showAppConfirm({
+      title = 'confirm',
+      message = '',
+      confirmLabel = 'confirm',
+      cancelLabel = 'cancel'
+    } = {}) {
+      return new Promise(function(resolve) {
+        var overlay = document.getElementById('appConfirmOverlay');
+        var titleEl = document.getElementById('appConfirmTitle');
+        var textEl = document.getElementById('appConfirmText');
+        var okBtn = document.getElementById('appConfirmOkBtn');
+        var cancelBtn = document.getElementById('appConfirmCancelBtn');
+        if (!overlay || !okBtn || !cancelBtn) {
+          resolve(window.confirm(message || title));
+          return;
+        }
+
+        titleEl.textContent = title;
+        textEl.textContent = message;
+        okBtn.textContent = confirmLabel;
+        cancelBtn.textContent = cancelLabel;
+        overlay.hidden = false;
+
+        var cleanup = function(result) {
+          overlay.hidden = true;
+          okBtn.removeEventListener('click', onOk);
+          cancelBtn.removeEventListener('click', onCancel);
+          overlay.removeEventListener('click', onOverlay);
+          document.removeEventListener('keydown', onKey);
+          resolve(result);
+        };
+        var onOk = function() { cleanup(true); };
+        var onCancel = function() { cleanup(false); };
+        var onOverlay = function(evt) {
+          if (evt.target === overlay) cleanup(false);
+        };
+        var onKey = function(evt) {
+          if (evt.key === 'Escape') cleanup(false);
+          if (evt.key === 'Enter') cleanup(true);
+        };
+
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
         overlay.addEventListener('click', onOverlay);
         document.addEventListener('keydown', onKey);
         okBtn.focus();
@@ -826,7 +892,10 @@
         });
       })
       .catch(() => {
-        alert('Unable to load scoring systems. The database may be temporarily unavailable — please try refreshing the page.');
+        showAppMessage({
+          title: 'unable to load data',
+          message: 'Unable to load scoring systems. The database may be temporarily unavailable — please try refreshing the page.'
+        });
         const table = document.getElementById('grid');
         table.innerHTML = '<tr><td>Unable to load data</td></tr>';
       });
@@ -966,6 +1035,8 @@
     var organizerSavedSchedules = { clientId: '', items: [] };
     var organizerEventSelectReady = false;
     var organizerAppliedEventId = '';
+    // Manual day picks stick for the event until the page reloads.
+    var organizerDayManualByEvent = {};
 
     function readStoredOrganizerEventId() {
       try {
@@ -1038,6 +1109,36 @@
       return select ? String(select.value || '').trim() : '';
     }
 
+    function organizerEventDateStart(eventId) {
+      var id = String(eventId || '').trim();
+      if (!id) return null;
+      var event = (organizerEvents || []).find(function(entry) {
+        return String(entry.id) === id;
+      });
+      if (event && event.event_date_start) return event.event_date_start;
+      var item = (organizerSavedSchedules.items || []).find(function(entry) {
+        return String(entry.eventId) === id;
+      });
+      return item && item.eventDateStart ? item.eventDateStart : null;
+    }
+
+    /**
+     * Day 1 = event start date on this computer's calendar.
+     * Day 2 = the next calendar day, and so on. Clamped to the schedule's days.
+     */
+    function detectOrganizerDayIndex(eventId, dayCount) {
+      var count = Math.max(1, Number(dayCount) || 1);
+      var start = calendarDateFromValue(organizerEventDateStart(eventId));
+      if (!start) return 0;
+      var now = new Date();
+      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      var startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      var diffDays = Math.round((today.getTime() - startDate.getTime()) / 86400000);
+      if (diffDays < 0) return 0;
+      if (diffDays >= count) return count - 1;
+      return diffDays;
+    }
+
     function populateOrganizerDaySelect() {
       var daySelect = document.getElementById('organizerDaySelect');
       if (!daySelect) return;
@@ -1051,10 +1152,12 @@
         daySelect.disabled = true;
         return;
       }
-      var stored = readStoredFocusDayIndex();
-      var index = stored == null ? 0 : stored;
+      var detected = detectOrganizerDayIndex(eventId, days.length);
+      var index = Object.prototype.hasOwnProperty.call(organizerDayManualByEvent, eventId)
+        ? Number(organizerDayManualByEvent[eventId])
+        : detected;
+      if (!Number.isFinite(index) || index < 0) index = detected;
       if (index >= days.length) index = days.length - 1;
-      if (index < 0) index = 0;
       daySelect.innerHTML = days.map(function(day, i) {
         var name = (day && day.name) || ('Day ' + (i + 1));
         return '<option value="' + i + '">' + String(name)
@@ -2078,34 +2181,39 @@
         return;
       }
 
-      if (!window.confirm('Delete this registration?')) {
-        return;
-      }
+      showAppConfirm({
+        title: 'delete registration',
+        message: 'Delete this registration?',
+        confirmLabel: 'delete',
+        cancelLabel: 'cancel'
+      }).then(function(confirmed) {
+        if (!confirmed) return;
 
-      registrationRequest(
-        '/api/client-events/' + encodeURIComponent(eventId) + '/registrations/' + encodeURIComponent(registrationId),
-        { method: 'DELETE' }
-      )
-        .then(function() {
-          logInteraction('registration_row_delete', { eventId: eventId, registrationId: registrationId });
-          row.remove();
-          const table = document.getElementById('regTable');
-          const remaining = table ? table.querySelectorAll('tbody tr') : [];
-          const emptyMsg = document.getElementById('regEmptyMessage');
-          if (emptyMsg) emptyMsg.style.display = remaining.length === 0 ? 'block' : 'none';
-          syncRegistrationCacheFromTable();
-        })
-        .catch(function(err) {
-          logInteraction('registration_row_delete_error', {
-            eventId: eventId,
-            registrationId: registrationId,
-            error: err.message || 'unknown'
+        registrationRequest(
+          '/api/client-events/' + encodeURIComponent(eventId) + '/registrations/' + encodeURIComponent(registrationId),
+          { method: 'DELETE' }
+        )
+          .then(function() {
+            logInteraction('registration_row_delete', { eventId: eventId, registrationId: registrationId });
+            row.remove();
+            const table = document.getElementById('regTable');
+            const remaining = table ? table.querySelectorAll('tbody tr') : [];
+            const emptyMsg = document.getElementById('regEmptyMessage');
+            if (emptyMsg) emptyMsg.style.display = remaining.length === 0 ? 'block' : 'none';
+            syncRegistrationCacheFromTable();
+          })
+          .catch(function(err) {
+            logInteraction('registration_row_delete_error', {
+              eventId: eventId,
+              registrationId: registrationId,
+              error: err.message || 'unknown'
+            });
+            showAppMessage({
+              title: 'registration delete failed',
+              message: err.message || 'Unable to delete registration.'
+            });
           });
-          showAppMessage({
-            title: 'registration delete failed',
-            message: err.message || 'Unable to delete registration.'
-          });
-        });
+      });
     }
 
     function addRegistrationRow() {
@@ -2207,7 +2315,9 @@
     document.getElementById('organizerDaySelect').addEventListener('change', function() {
       var dayIndex = Number(this.value);
       if (!Number.isFinite(dayIndex) || dayIndex < 0) return;
-      logInteraction('organizer_day_selected', { dayIndex: dayIndex });
+      var eventId = selectedOrganizerEventId();
+      if (eventId) organizerDayManualByEvent[eventId] = dayIndex;
+      logInteraction('organizer_day_selected', { dayIndex: dayIndex, eventId: eventId || null });
       storeFocusDayIndex(dayIndex);
       broadcastToToolFrames({ type: 'portal-focus-day', dayIndex: dayIndex });
     });
@@ -2294,6 +2404,14 @@
 
     document.getElementById('closeUmpireManagementBtn').onclick = function() {
       closeOverlay('umpireManagementOverlay', 'close_umpire_management');
+    };
+
+    document.getElementById('openWarmupMonitorBtn').onclick = function(e) {
+      e.preventDefault();
+      requirePrincipleUserAccess(function() {
+        logInteraction('open_warmup_monitor', { description: 'Opened Warm-Up Area Monitor wall' });
+        window.open('/warmup-monitor', '_blank', 'noopener,noreferrer');
+      });
     };
 
     var liveScheduleViewerPickerState = { clientId: '', items: [], mode: 'viewer' };

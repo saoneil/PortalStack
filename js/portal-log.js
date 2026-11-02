@@ -3,6 +3,7 @@ export function detectPortalPage() {
   if (path.includes('/landing')) return 'landing';
   if (path.includes('/live-schedule')) return 'live-schedule';
   if (path.includes('/umpire-management')) return 'umpire-management';
+  if (path.includes('/warmup-monitor')) return 'warmup-monitor';
   if (path.includes('/digital-id')) return 'digital-id';
   if (path.includes('/division-advanced')) return 'division-advanced';
   if (path.includes('/registration')) return 'registration';

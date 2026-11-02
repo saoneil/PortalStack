@@ -10,8 +10,6 @@ const DEFAULT_BREAK_MINUTES = 30;
 const POLL_MS = 15000;
 const NOW_SCROLL_MS = 30000;
 const TIMELINE_HEADER_H = 28;
-const AUTO_SAVE_MS = 900;
-
 const EVENT_DISPLAY_NAMES = {
   individual_patterns: 'INDIVIDUAL PATTERNS',
   individual_sparring: 'INDIVIDUAL SPARRING',
@@ -35,8 +33,7 @@ const ctx = {
   timezone: '',
   dirty: false,
   durationsDirty: false,
-  autoSaveTimer: null,
-  autoSaveInFlight: false,
+  saveInFlight: false,
   selectedId: '',
   contextId: '',
   pollTimer: null,
@@ -52,7 +49,9 @@ const ctx = {
   pendingBreak: null,
   editSeq: 0,
   completedDivisionIds: new Set(),
+  inProgressDivisionIds: new Set(),
   resultsUpdatedAt: null,
+  inProgressUpdatedAt: null,
   savedItems: []
 };
 
@@ -124,6 +123,18 @@ function isDivisionCompleted(id) {
   return ctx.completedDivisionIds.has(String(id));
 }
 
+function isDivisionInProgress(id) {
+  const key = String(id);
+  if (ctx.completedDivisionIds.has(key)) return false;
+  return ctx.inProgressDivisionIds.has(key);
+}
+
+function divisionStatusClass(id) {
+  if (isDivisionCompleted(id)) return 'is-completed';
+  if (isDivisionInProgress(id)) return 'is-in-progress';
+  return '';
+}
+
 function divisionCompleteMark(id, { inline = false } = {}) {
   if (!isDivisionCompleted(id)) return '';
   const cls = inline
@@ -134,7 +145,9 @@ function divisionCompleteMark(id, { inline = false } = {}) {
 
 function applyCompletionMeta(data) {
   ctx.completedDivisionIds = new Set((data.completedDivisionIds || []).map(String));
+  ctx.inProgressDivisionIds = new Set((data.inProgressDivisionIds || []).map(String));
   ctx.resultsUpdatedAt = data.resultsUpdatedAt || null;
+  ctx.inProgressUpdatedAt = data.inProgressUpdatedAt || null;
 }
 
 function liveMode() {
@@ -178,6 +191,112 @@ function showToast(message, isError = false) {
   showToast._timer = setTimeout(() => {
     el.hidden = true;
   }, 2800);
+}
+
+function showConfirm({
+  title = 'confirm',
+  message = '',
+  confirmLabel = 'confirm',
+  cancelLabel = 'cancel',
+  danger = true,
+  liveWarning = false
+} = {}) {
+  return new Promise((resolve) => {
+    const overlay = document.getElementById('liveConfirmOverlay');
+    const titleEl = document.getElementById('liveConfirmTitle');
+    const textEl = document.getElementById('liveConfirmText');
+    const okBtn = document.getElementById('liveConfirmOkBtn');
+    const cancelBtn = document.getElementById('liveConfirmCancelBtn');
+    if (!overlay || !okBtn || !cancelBtn) {
+      resolve(window.confirm(message || title));
+      return;
+    }
+
+    titleEl.textContent = title;
+    textEl.textContent = message;
+    okBtn.textContent = confirmLabel;
+    cancelBtn.textContent = cancelLabel;
+    okBtn.classList.toggle('confirm-dialog-btn-danger', Boolean(danger));
+    textEl.classList.toggle('confirm-dialog-live-warning', Boolean(liveWarning));
+    overlay.hidden = false;
+
+    const cleanup = (result) => {
+      overlay.hidden = true;
+      textEl.classList.remove('confirm-dialog-live-warning');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      overlay.removeEventListener('click', onOverlay);
+      document.removeEventListener('keydown', onKey);
+      resolve(result);
+    };
+    const onOk = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+    const onOverlay = (evt) => {
+      if (evt.target === overlay) cleanup(false);
+    };
+    const onKey = (evt) => {
+      if (evt.key === 'Escape') cleanup(false);
+      if (evt.key === 'Enter') cleanup(true);
+    };
+
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    overlay.addEventListener('click', onOverlay);
+    document.addEventListener('keydown', onKey);
+    okBtn.focus();
+  });
+}
+
+function isEventLiveToday() {
+  const event = ctx.event;
+  if (!event) return false;
+  const start = event.dateStart ? calendarDateFromValue(event.dateStart) : null;
+  const end = event.dateEnd ? calendarDateFromValue(event.dateEnd) : start;
+  if (!start) return false;
+  const today = new Date();
+  const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const endDate = end ? new Date(end.getFullYear(), end.getMonth(), end.getDate()) : startDate;
+  return todayDate >= startDate && todayDate <= endDate;
+}
+
+function scheduleHasPlacements() {
+  return Object.keys(ctx.state?.placements || {}).length > 0;
+}
+
+/**
+ * Confirm before replacing existing schedule placements.
+ * If placements exist and the event is live today, require a second live warning.
+ */
+async function confirmScheduleRewrite({
+  title = 'rewrite schedule',
+  message = '',
+  confirmLabel = 'continue',
+  cancelLabel = 'cancel',
+  liveMessage = '',
+  liveConfirmLabel = 'I understand \u2014 continue',
+  hasExisting = null
+} = {}) {
+  const existing = hasExisting == null ? scheduleHasPlacements() : Boolean(hasExisting);
+  if (!existing) return true;
+  const first = await showConfirm({
+    title,
+    message,
+    confirmLabel,
+    cancelLabel,
+    danger: true
+  });
+  if (!first) return false;
+  if (!isEventLiveToday()) return true;
+  const eventName = ctx.event?.name || 'this event';
+  return showConfirm({
+    title: 'LIVE EVENT \u2014 FINAL WARNING',
+    message: liveMessage || `This event is happening TODAY. Rewriting the schedule for "${eventName}" while scoring is live cannot be undone.`,
+    confirmLabel: liveConfirmLabel,
+    cancelLabel: 'cancel',
+    danger: true,
+    liveWarning: true
+  });
 }
 
 async function apiFetch(url, options = {}) {
@@ -470,7 +589,6 @@ function markDirty() {
   ctx.dirty = true;
   ctx.editSeq = (ctx.editSeq || 0) + 1;
   updateSaveButtonAppearance();
-  scheduleAutoSave();
 }
 
 function markDurationsDirty() {
@@ -490,24 +608,6 @@ function updateSaveButtonAppearance() {
   if (!saveBtn) return;
   saveBtn.textContent = ctx.dirty ? 'Save*' : 'Save';
   saveBtn.classList.toggle('is-dirty', Boolean(ctx.dirty && ctx.canEdit));
-}
-
-function cancelAutoSave() {
-  if (ctx.autoSaveTimer) {
-    clearTimeout(ctx.autoSaveTimer);
-    ctx.autoSaveTimer = null;
-  }
-}
-
-function scheduleAutoSave() {
-  if (!ctx.canEdit || !isToolMode()) return;
-  cancelAutoSave();
-  ctx.autoSaveTimer = setTimeout(() => {
-    ctx.autoSaveTimer = null;
-    saveSchedule({ silent: true }).catch((err) => {
-      showToast(err.message || 'Unable to auto-save schedule.', true);
-    });
-  }, AUTO_SAVE_MS);
 }
 
 function stopPolling() {
@@ -1249,9 +1349,9 @@ function dayTimelineHtml(sched, dayIndex) {
             const heightSlots = Math.max(1, block.duration / SLOT);
             const selected = ctx.canEdit && ctx.selectedId === String(block.id) ? 'is-selected' : '';
             const breakClass = block.kind === 'break' ? 'is-break' : '';
-            const completedClass = block.kind !== 'break' && isDivisionCompleted(block.id) ? 'is-completed' : '';
+            const statusClass = block.kind !== 'break' ? divisionStatusClass(block.id) : '';
             const compactClass = block.kind !== 'break' && heightSlots === 1 ? 'is-compact' : '';
-            return `<div class="da-schedule-block ${selected} ${breakClass} ${completedClass} ${compactClass}" data-id="${escapeHtml(block.id)}" data-kind="${escapeHtml(block.kind || 'division')}" data-slots="${heightSlots}" draggable="${draggable}"
+            return `<div class="da-schedule-block ${selected} ${breakClass} ${statusClass} ${compactClass}" data-id="${escapeHtml(block.id)}" data-kind="${escapeHtml(block.kind || 'division')}" data-slots="${heightSlots}" draggable="${draggable}"
               style="top:calc(${topSlots} * var(--da-sched-slot-h)); height:calc(${heightSlots} * var(--da-sched-slot-h) - 2px);">
               ${divisionCompleteMark(block.id)}
               <strong class="da-schedule-block-name" title="${escapeHtml(block.name)}">${escapeHtml(block.name)}</strong>
@@ -1459,8 +1559,8 @@ function renderScratch() {
     const selected = ctx.selectedId === String(id) ? 'selected' : '';
     const minsLabel = isBreak && duration > 0 ? `${duration} min` : '';
     const kind = isBreak ? 'break' : 'division';
-    const completedClass = !isBreak && isDivisionCompleted(id) ? 'is-completed' : '';
-    return `<li class="live-scratch-item ${selected} ${isBreak ? 'is-break' : ''} ${completedClass}" data-id="${escapeHtml(id)}" data-kind="${kind}" data-slots="${heightSlots}"
+    const statusClass = !isBreak ? divisionStatusClass(id) : '';
+    return `<li class="live-scratch-item ${selected} ${isBreak ? 'is-break' : ''} ${statusClass}" data-id="${escapeHtml(id)}" data-kind="${kind}" data-slots="${heightSlots}"
       draggable="true" style="height:${heightPx}px; min-height:${heightPx}px;">
       ${divisionCompleteMark(id)}
       <strong title="${escapeHtml(name)}">${escapeHtml(name)}</strong>
@@ -1775,7 +1875,7 @@ function applyBulkToAllShown() {
   showToast(`Updated durations for ${n} division${n === 1 ? '' : 's'}.`);
 }
 
-function resetAllTimes() {
+async function resetAllTimes() {
   if (!ctx.canEdit || !ctx.state) return;
   const hasAny = Object.keys(ctx.state.match_durations || {}).length
     || Object.keys(ctx.state.buffer_durations || {}).length;
@@ -1783,9 +1883,14 @@ function resetAllTimes() {
     showToast('No category times to reset.');
     return;
   }
-  if (!window.confirm('Clear match and buffer times for all divisions?\n\nRing placements are kept.')) {
-    return;
-  }
+  const confirmed = await showConfirm({
+    title: 'reset all times',
+    message: 'Clear match and buffer times for all divisions? Ring placements are kept.',
+    confirmLabel: 'reset',
+    cancelLabel: 'cancel',
+    danger: true
+  });
+  if (!confirmed) return;
   ctx.state.match_durations = {};
   ctx.state.buffer_durations = {};
   markDurationsDirty();
@@ -1847,6 +1952,16 @@ async function autoFillSchedule(packMode = 'standard') {
   if (!ctx.canEdit || !ctx.state) return;
   cancelPendingBreak({ silent: true });
   closeAutoFillMenu();
+  const eventName = ctx.event?.name || 'this event';
+  const ok = await confirmScheduleRewrite({
+    title: 'auto-fill schedule',
+    message: `Auto-fill will replace all existing ring placements for "${eventName}". Continue?`,
+    confirmLabel: 'replace placements',
+    liveMessage: `This event is happening TODAY. Replacing the live schedule for "${eventName}" cannot be undone and may disrupt ongoing matches.`,
+    liveConfirmLabel: 'I understand \u2014 replace placements',
+    hasExisting: scheduleHasPlacements()
+  });
+  if (!ok) return;
   clampLocalScheduleBounds();
   const mode = (
     packMode === 'patterns_then_sparring'
@@ -2107,7 +2222,8 @@ async function refreshSchedule({ silent = false, force = false } = {}) {
   );
   const scheduleUnchanged = ctx.updatedAt && String(data.updated_at) === String(ctx.updatedAt);
   const resultsUnchanged = String(data.resultsUpdatedAt || '') === String(ctx.resultsUpdatedAt || '');
-  if (!force && silent && scheduleUnchanged && resultsUnchanged && !ctx.dirty) {
+  const progressUnchanged = String(data.inProgressUpdatedAt || '') === String(ctx.inProgressUpdatedAt || '');
+  if (!force && silent && scheduleUnchanged && resultsUnchanged && progressUnchanged && !ctx.dirty) {
     return;
   }
   ctx.event = data.event;
@@ -2120,6 +2236,12 @@ async function refreshSchedule({ silent = false, force = false } = {}) {
       ctx.timezone = data.timezone;
     } else if (data.state && isValidTimeZone(data.state.timezone)) {
       ctx.timezone = data.state.timezone;
+    }
+    // Prefer organizer focus day (auto-detected or manual) when loading the board.
+    if (ctx.state && (!silent || force)) {
+      const daysLen = Array.isArray(ctx.state.days) ? ctx.state.days.length : 0;
+      const focus = readFocusDayIndex(daysLen);
+      if (focus != null) ctx.state.active_day_index = focus;
     }
     clearDirty();
   }
@@ -2137,12 +2259,11 @@ async function refreshSchedule({ silent = false, force = false } = {}) {
 
 async function saveSchedule({ silent = false } = {}) {
   if (!ctx.canEdit || !ctx.state) return;
-  if (ctx.autoSaveInFlight) {
-    if (!silent) scheduleAutoSave();
+  if (ctx.saveInFlight) {
+    if (!silent) showToast('Save already in progress.', true);
     return;
   }
-  cancelAutoSave();
-  ctx.autoSaveInFlight = true;
+  ctx.saveInFlight = true;
   try {
     const timezone = resolveTimeZone();
     ctx.timezone = timezone;
@@ -2162,9 +2283,11 @@ async function saveSchedule({ silent = false } = {}) {
       }
     );
     if ((ctx.editSeq || 0) !== seqAtStart) {
-      // A local edit landed while this save was in flight (e.g. lengthening a break).
-      // Keep the newer board and let the finally-block auto-save it.
+      // A local edit landed while this save was in flight. Keep the newer board
+      // marked dirty so the user can save again.
       ctx.updatedAt = saved.updated_at;
+      updateSaveButtonAppearance();
+      if (!silent) showToast('Schedule changed while saving — click Save again.');
       return;
     }
     ctx.state = saved.state;
@@ -2195,18 +2318,15 @@ async function saveSchedule({ silent = false } = {}) {
     } else {
       showToast('Schedule saved.');
     }
-    if (!silent) {
-      logInteraction('live_schedule_save', {
-        eventId: ctx.eventId,
-        clientId: ctx.clientId,
-        reflowed: Boolean(reflow?.reflowed),
-        placed: reflow?.placed || 0,
-        skipped: reflow?.skipped || 0
-      });
-    }
+    logInteraction('live_schedule_save', {
+      eventId: ctx.eventId,
+      clientId: ctx.clientId,
+      reflowed: Boolean(reflow?.reflowed),
+      placed: reflow?.placed || 0,
+      skipped: reflow?.skipped || 0
+    });
   } finally {
-    ctx.autoSaveInFlight = false;
-    if (ctx.dirty) scheduleAutoSave();
+    ctx.saveInFlight = false;
   }
 }
 
@@ -2976,8 +3096,9 @@ async function applyPortalDataUpdate(payload = {}) {
 
   const sameEvent = !ctx.eventId || !eventId || String(ctx.eventId) === eventId;
   if (sameEvent) {
-    cancelAutoSave();
     ctx.dirty = false;
+    ctx.durationsDirty = false;
+    updateSaveButtonAppearance();
   }
 
   const loaded = await loadEventOptions({
@@ -3043,9 +3164,18 @@ function bindPicker() {
     const eventId = select.value;
     if (!eventId || !ctx.clientId) return;
     if (String(eventId) === String(ctx.eventId)) return;
-    if (ctx.dirty && !window.confirm('Discard unsaved changes and switch events?')) {
-      select.value = String(ctx.eventId || '');
-      return;
+    if (ctx.dirty) {
+      const confirmed = await showConfirm({
+        title: 'unsaved changes',
+        message: 'Discard unsaved changes and switch events?',
+        confirmLabel: 'discard',
+        cancelLabel: 'cancel',
+        danger: true
+      });
+      if (!confirmed) {
+        select.value = String(ctx.eventId || '');
+        return;
+      }
     }
     rememberLastEventId(eventId);
     logInteraction('live_schedule_event_selected', {
@@ -3084,9 +3214,15 @@ function bindPicker() {
     if (event.origin !== window.location.origin) return;
     if (!event.data) return;
     if (event.data.type === 'portal-focus-day') {
+      const dayIndex = Math.max(0, Number(event.data.dayIndex) || 0);
       try {
-        localStorage.setItem(PORTAL_FOCUS_DAY_KEY, String(Math.max(0, Number(event.data.dayIndex) || 0)));
+        localStorage.setItem(PORTAL_FOCUS_DAY_KEY, String(dayIndex));
       } catch (_) { /* ignore */ }
+      if (ctx.state) {
+        const daysLen = Array.isArray(ctx.state.days) ? ctx.state.days.length : 1;
+        ctx.state.active_day_index = Math.max(0, Math.min(dayIndex, daysLen - 1));
+        renderViewer();
+      }
       if (!isToolMode()) scrollBoardToNow({ smooth: true });
       return;
     }

@@ -608,6 +608,17 @@ html.live-tool .live-autofill-menu {
     inset 0 0 10px rgba(46, 139, 87, 0.12);
 }
 
+.da-schedule-block.is-in-progress {
+  border: 3px solid #ffd54f !important;
+  border-left-width: 4px !important;
+  border-left-color: #ffca28 !important;
+  background: rgba(64, 48, 8, 0.94);
+  box-shadow:
+    0 0 0 1px rgba(255, 213, 79, 0.35),
+    0 0 14px rgba(255, 213, 79, 0.28),
+    inset 0 0 10px rgba(249, 168, 37, 0.12);
+}
+
 .live-scratch-item.is-completed {
   position: relative;
   border: 3px solid #7dffb3;
@@ -615,6 +626,15 @@ html.live-tool .live-autofill-menu {
   box-shadow:
     0 0 0 1px rgba(125, 255, 179, 0.35),
     0 0 12px rgba(125, 255, 179, 0.22);
+}
+
+.live-scratch-item.is-in-progress {
+  position: relative;
+  border: 3px solid #ffd54f;
+  background: rgba(64, 48, 8, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(255, 213, 79, 0.35),
+    0 0 12px rgba(255, 213, 79, 0.22);
 }
 
 .live-scratch-item.is-completed .live-division-complete {
@@ -1080,6 +1100,16 @@ html.live-viewer .da-schedule-block.is-completed {
     0 6px 14px rgba(26, 28, 30, 0.08);
 }
 
+html.live-viewer .da-schedule-block.is-in-progress {
+  border: 3px solid #f9a825 !important;
+  border-left-width: 5px !important;
+  border-left-color: #f57f17 !important;
+  background: linear-gradient(180deg, #fffdf2 0%, #ffe082 100%);
+  box-shadow:
+    0 0 0 2px rgba(249, 168, 37, 0.22),
+    0 6px 14px rgba(26, 28, 30, 0.08);
+}
+
 html.live-viewer .da-schedule-block.is-completed .live-division-complete {
   background: rgba(46, 139, 87, 0.82);
   border-color: #1f8f4a;
@@ -1362,6 +1392,17 @@ html.live-tool .da-schedule-block.is-completed {
     0 0 0 1px rgba(125, 255, 179, 0.4),
     0 0 16px rgba(125, 255, 179, 0.32),
     inset 0 0 12px rgba(46, 139, 87, 0.14);
+}
+
+html.live-tool .da-schedule-block.is-in-progress {
+  border: 3px solid #ffd54f !important;
+  border-left-width: 4px !important;
+  border-left-color: #ffca28 !important;
+  background: rgba(64, 48, 8, 0.96);
+  box-shadow:
+    0 0 0 1px rgba(255, 213, 79, 0.4),
+    0 0 16px rgba(255, 213, 79, 0.32),
+    inset 0 0 12px rgba(249, 168, 37, 0.14);
 }
 
 html.live-tool .live-scratch-item.is-break {

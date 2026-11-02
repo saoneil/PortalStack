@@ -7,7 +7,7 @@ import {
   moveSelectedAthletesLocally, combineSoloDivisionsLocally, countSoloDivisions, setDivisionNameQuery,
   renderDrawPreviewPanels, closeTemplatePicker, toggleTemplatePicker, deleteDivisionTemplate,
   setLeafDivisionName, removeLeafAtIndex, applySimplifiedDivisionNames, applyDescriptiveDivisionNames,
-  fillMissingDescriptiveDivisionNames, calendarDateFromValue
+  fillMissingDescriptiveDivisionNames, isEventLiveToday, eventHasSavedDraws, confirmDrawRewrite
 } from './ui.js';
 import { divisionTitleFromSpec } from './merge-division.js';
 import { initPatternForm, bindPatternForm, collectPatternFormPayload } from './pattern-form.js';
@@ -323,19 +323,6 @@ function resetSessionData() {
   syncSaveDivisionTemplateButton();
 }
 
-function isEventLiveToday() {
-  const event = state.events.find((e) => String(e.id) === String(state.eventId));
-  if (!event) return false;
-  const start = event.event_date_start ? calendarDateFromValue(event.event_date_start) : null;
-  const end = event.event_date_end ? calendarDateFromValue(event.event_date_end) : start;
-  if (!start) return false;
-  const today = new Date();
-  const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-  const endDate = end ? new Date(end.getFullYear(), end.getMonth(), end.getDate()) : startDate;
-  return todayDate >= startDate && todayDate <= endDate;
-}
-
 async function confirmStartOver() {
   const eventName = eventNickname() || 'this event';
   const first = await showConfirmModal({
@@ -618,8 +605,21 @@ function bindWheelActions() {
     const btn = document.getElementById('createDrawsBtn');
     if (!state.eventId) {
       flashMissingEventSelect();
-    return;
-  }
+      return;
+    }
+    try {
+      if (!state.creationStatus) await loadCreationStatus();
+    } catch (_) { /* fall through; local catalog still checked */ }
+    const eventName = eventNickname() || 'this event';
+    const ok = await confirmDrawRewrite({
+      title: 'create draws',
+      message: `Draws already exist for "${eventName}". Creating draws again will delete and rewrite all current draws and rebuild the live schedule. Continue?`,
+      confirmLabel: 'delete and recreate',
+      liveMessage: `This event is happening TODAY. Recreating draws for "${eventName}" while scoring is live cannot be undone and may break live results.`,
+      liveConfirmLabel: 'I understand \u2014 recreate draws',
+      hasExisting: eventHasSavedDraws()
+    });
+    if (!ok) return;
     setBusy(btn, true);
     try {
       await withRingWorking(
@@ -737,8 +737,18 @@ function bindWheelActions() {
       flashMissingEventSelect();
       return;
     }
-      setBusy(btn, true);
-      try {
+    const eventName = eventNickname() || 'this event';
+    const ok = await confirmDrawRewrite({
+      title: 'combine solo divisions',
+      message: `Combine solo divisions for "${eventName}" and regenerate draws? Existing draw structure will be rewritten.`,
+      confirmLabel: 'combine and regenerate',
+      liveMessage: `This event is happening TODAY. Combining solos regenerates draws for "${eventName}" and may break live results.`,
+      liveConfirmLabel: 'I understand \u2014 combine and regenerate',
+      hasExisting: true
+    });
+    if (!ok) return;
+    setBusy(btn, true);
+    try {
       if (!state.drawsState) {
         await loadSavedForEvent();
       } else if (!(state.leaves || []).length) {
@@ -773,13 +783,13 @@ function bindWheelActions() {
           `combined ${merged} solo division${merged === 1 ? '' : 's'} into recommended draws.`
         );
       }
-      } catch (err) {
+    } catch (err) {
       showToast(err.message || 'unable to combine solo divisions.', true);
-      } finally {
-        setBusy(btn, false);
+    } finally {
+      setBusy(btn, false);
       syncCombineSoloButton();
-      }
-    });
+    }
+  });
 
   ['startOverReadyBtn', 'startOverCompleteBtn', 'startOverDivisionsBtn', 'startOverDrawsBtn']
     .forEach((id) => {
@@ -893,11 +903,14 @@ function bindDraws() {
   document.getElementById('saveDrawsBtn')?.addEventListener('click', async () => {
     const btn = document.getElementById('saveDrawsBtn');
     if (!state.drawDirty) return;
-    const ok = await showConfirmModal({
+    const eventName = eventNickname() || 'this event';
+    const ok = await confirmDrawRewrite({
       title: 'save draws',
-      message: "save your draw changes? athlete moves will regenerate affected draws; placement edits will be kept.",
-      confirmLabel: 'save',
-      cancelLabel: 'cancel'
+      message: `Save draw changes for "${eventName}"? Athlete moves will regenerate affected draws; placement edits will be kept.`,
+      confirmLabel: 'save and regenerate',
+      liveMessage: `This event is happening TODAY. Regenerating draws for "${eventName}" while scoring is live cannot be undone and may break live results.`,
+      liveConfirmLabel: 'I understand \u2014 save and regenerate',
+      hasExisting: true
     });
     if (!ok) return;
     setBusy(btn, true);

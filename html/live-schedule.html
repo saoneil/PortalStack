@@ -221,6 +221,17 @@
     </div>
   </div>
 
+  <div id="liveConfirmOverlay" class="confirm-dialog-overlay" hidden>
+    <div class="confirm-dialog-card" role="dialog" aria-labelledby="liveConfirmTitle" aria-modal="true">
+      <h3 id="liveConfirmTitle" class="confirm-dialog-title">confirm</h3>
+      <p id="liveConfirmText" class="confirm-dialog-text"></p>
+      <div class="confirm-dialog-actions">
+        <button type="button" id="liveConfirmCancelBtn" class="action-btn confirm-dialog-btn">cancel</button>
+        <button type="button" id="liveConfirmOkBtn" class="action-btn confirm-dialog-btn confirm-dialog-btn-danger">confirm</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="/js/live-schedule.js"></script>
 </body>
 </html>

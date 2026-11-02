@@ -1,0 +1,166 @@
+html,
+body.warmup-monitor-page {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.warmup-monitor-page {
+  background: #111;
+  color: #eee;
+  font-family: Consolas, "Courier New", monospace;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  box-sizing: border-box;
+}
+
+.warmup-monitor-wall {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.warmup-monitor-wall.warmup-monitor-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--warmup-cols, 1), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--warmup-rows, 1), minmax(0, 1fr));
+  gap: 8px;
+}
+
+.warmup-ring-cell {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid #00d4ff;
+  background: #151515;
+  padding: 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.warmup-ring-label {
+  flex: 0 0 auto;
+  padding: 4px 6px 6px;
+  font-size: clamp(16px, 2.2vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  color: #00d4ff;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.warmup-ring-empty {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  font-size: 12px;
+  border: 1px dashed #333;
+  background: #101010;
+}
+
+.warmup-tiles {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  align-items: center;
+}
+
+/* Scoreboard takes more width; both tiles keep the same 16:9 frame ratio. */
+.warmup-tile-scoreboard {
+  flex: 1.65 1 0;
+}
+
+.warmup-tile-division {
+  flex: 1 1 0;
+}
+
+.warmup-tile {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: #181818;
+  border: 1px solid #333;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.warmup-frame-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  background: #000;
+  width: var(--frame-w, 100%);
+  height: var(--frame-h, auto);
+  aspect-ratio: 16 / 9;
+}
+
+.warmup-tile iframe {
+  border: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: top left;
+  transform: scale(0.25);
+}
+
+.warmup-blocker {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: transparent;
+  cursor: not-allowed;
+}
+
+.warmup-monitor-empty {
+  padding: 24px 16px;
+  color: #bbb;
+}
+
+/* Mobile: one ring per row, scroll vertically. Desktop grid stays as-is. */
+@media screen and (max-width: 768px) {
+  html,
+  body.warmup-monitor-page {
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .warmup-monitor-page {
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .warmup-monitor-wall {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .warmup-monitor-wall.warmup-monitor-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-rows: minmax(240px, 48vh);
+  }
+
+  .warmup-ring-label {
+    font-size: clamp(14px, 4.5vw, 22px);
+  }
+}
