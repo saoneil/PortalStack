@@ -49,6 +49,12 @@ document.getElementById('loginForm').addEventListener('submit', function(e) {
   .then(function(result) {
     if (result.data.success && result.data.redirect) {
       logInteraction('login_success', { client: client, username: username });
+      var preferredLanguage = result.data.preferredLanguage;
+      if (preferredLanguage && window.PMA_I18N && typeof window.PMA_I18N.setLang === 'function') {
+        window.PMA_I18N.setLang(preferredLanguage, { skipApply: true });
+      } else if (preferredLanguage) {
+        try { localStorage.setItem('pma_lang', preferredLanguage); } catch (err) {}
+      }
       window.location.href = result.data.redirect;
     } else {
       var errMsg = result.data.error || 'Login failed. Please try again.';

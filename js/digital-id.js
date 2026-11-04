@@ -1,6 +1,10 @@
 (function () {
   'use strict';
 
+  function t(key, params) {
+    return (window.PMA_I18N && window.PMA_I18N.t) ? window.PMA_I18N.t(key, params) : key;
+  }
+
   const SLOT_MINUTES = 5;
   const DEFAULT_MATCH_MINUTES = 3;
   const DEFAULT_BUFFER_MINUTES = 0.5;
@@ -407,7 +411,7 @@
     if (!matches.length) {
       const empty = document.createElement('li');
       empty.className = 'digital-id-suggestion-empty';
-      empty.textContent = 'No athletes found';
+      empty.textContent = t('landing.noData');
       els.athleteSuggestions.appendChild(empty);
       els.athleteSuggestions.hidden = false;
       state.activeSuggestionIndex = -1;

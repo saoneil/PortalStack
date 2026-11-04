@@ -5,20 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="/images/PMA_Score_8.png">
-  <title>Digital ID Card</title>
+  <title data-i18n="digitalId.kicker">Digital ID Card</title>
   <link rel="stylesheet" href="/css/digital-id.css">
+  <script src="/js/i18n.js"></script>
   <script type="module" src="/js/portal-log.js"></script>
 </head>
 <body class="digital-id-page">
   <main class="digital-id-main">
     <header class="digital-id-header">
-      <p class="digital-id-kicker">Digital ID Card</p>
-      <h1 id="eventTitle" class="digital-id-title">Loading event…</h1>
+      <p class="digital-id-kicker" data-i18n="digitalId.kicker">Digital ID Card</p>
+      <h1 id="eventTitle" class="digital-id-title" data-i18n="digitalId.loadingEvent">Loading event…</h1>
       <p id="eventMeta" class="digital-id-meta"></p>
     </header>
 
-    <section class="digital-id-search" aria-label="Athlete lookup">
-      <label class="digital-id-label" for="athleteSearch">Find your schedule</label>
+    <section class="digital-id-search" data-i18n-aria-label="digitalId.athleteLookup" aria-label="Athlete lookup">
+      <label class="digital-id-label" for="athleteSearch" data-i18n="digitalId.findSchedule">Find your schedule</label>
       <div class="digital-id-input-wrap">
         <input
           id="athleteSearch"
@@ -26,21 +27,30 @@
           type="search"
           autocomplete="off"
           spellcheck="false"
+          data-i18n-placeholder="digitalId.namePlaceholder"
           placeholder="Start typing your name..."
           disabled
         >
-        <ul id="athleteSuggestions" class="digital-id-suggestions" hidden role="listbox" aria-label="Matching athletes"></ul>
+        <ul id="athleteSuggestions" class="digital-id-suggestions" hidden role="listbox" data-i18n-aria-label="digitalId.matchingAthletes" aria-label="Matching athletes"></ul>
       </div>
-      <p id="statusMessage" class="digital-id-status">Loading schedule…</p>
+      <p id="statusMessage" class="digital-id-status" data-i18n="digitalId.loadingSchedule">Loading schedule…</p>
     </section>
 
     <section id="athleteResult" class="digital-id-result" hidden aria-live="polite">
       <h2 id="selectedAthleteName" class="digital-id-result-name"></h2>
-      <p class="digital-id-result-lead">your divisions and estimated times:</p>
+      <p class="digital-id-result-lead" data-i18n="digitalId.yourDivisions">your divisions and estimated times:</p>
       <div id="athleteDivisions" class="digital-id-divisions"></div>
     </section>
   </main>
 
   <script src="/js/digital-id.js" defer></script>
+  <script>
+    if (window.PMA_I18N) {
+      window.PMA_I18N.ready(function (i18n) {
+        i18n.applyI18n(document);
+        i18n.onLangChange(function () { i18n.applyI18n(document); });
+      });
+    }
+  </script>
 </body>
 </html>

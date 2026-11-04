@@ -689,7 +689,8 @@ app.post('/index', loginLimiter, (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials for this client' });
     }
 
-    const finishLogin = (flags) => {
+    const finishLogin = (flags, preferredLanguage) => {
+      const language = preferredLanguage || 'en';
       req.session.regenerate((regenErr) => {
         if (regenErr) {
           console.error('session regenerate failed:', regenErr);
@@ -701,6 +702,7 @@ app.post('/index', loginLimiter, (req, res) => {
         req.session.clientName = client;
         req.session.username = username;
         req.session.principleUser = flags.principleUser;
+        req.session.preferredLanguage = language;
 
         req.session.save((saveErr) => {
           if (saveErr) {
@@ -708,14 +710,21 @@ app.post('/index', loginLimiter, (req, res) => {
             return res.status(500).json({ error: 'Login failed. Please try again.' });
           }
           insertLog(username, { action: 'login', client: client, username: username }, req.ip);
-          res.json({ success: true, redirect: '/landing' });
+          res.json({ success: true, redirect: '/landing', preferredLanguage: language });
         });
       });
     };
 
     // Always resolve user flags from the users table so admin accounts
     // (which can authenticate into any client) are evaluated correctly.
-    lookupUserFlags(username, user.client_id, finishLogin);
+    lookupUserFlags(username, user.client_id, (flags) => {
+      getClientPreferredLanguage(user.client_id)
+        .then((preferredLanguage) => finishLogin(flags, preferredLanguage))
+        .catch((langErr) => {
+          console.error(langErr);
+          finishLogin(flags, 'en');
+        });
+    });
   });
 });
 
@@ -931,6 +940,66 @@ app.get('/api/grid-data', requireLogin, (req, res) => {
   });
 });
 
+const PORTAL_LANG_CODES = ['en', 'es', 'fr', 'it', 'ja', 'pl', 'nl', 'ms', 'ru', 'am'];
+
+function normalizePortalLanguage(value) {
+  const code = String(value || '').trim().toLowerCase();
+  return PORTAL_LANG_CODES.includes(code) ? code : null;
+}
+
+let clientsPreferredLanguagePromise = null;
+function ensureClientsPreferredLanguageColumn() {
+  if (!clientsPreferredLanguagePromise) {
+    clientsPreferredLanguagePromise = (async () => {
+      const columns = await queryAsync(
+        `SELECT COLUMN_NAME AS name
+         FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = 'clients'
+           AND COLUMN_NAME = 'preferred_language'`
+      );
+      if (!(columns || []).length) {
+        await queryAsync(
+          "ALTER TABLE clients ADD COLUMN preferred_language VARCHAR(8) NULL DEFAULT 'en'"
+        );
+      }
+    })().catch((err) => {
+      clientsPreferredLanguagePromise = null;
+      throw err;
+    });
+  }
+  return clientsPreferredLanguagePromise;
+}
+
+function getClientPreferredLanguage(clientId) {
+  return ensureClientsPreferredLanguageColumn().then(() => {
+    if (clientId == null || clientId === '') return 'en';
+    return queryAsync(
+      'SELECT preferred_language FROM clients WHERE id = ? LIMIT 1',
+      [clientId]
+    ).then((rows) => {
+      const code = normalizePortalLanguage(rows && rows[0] && rows[0].preferred_language);
+      return code || 'en';
+    });
+  });
+}
+
+function setClientPreferredLanguage(clientId, language) {
+  const code = normalizePortalLanguage(language);
+  if (!code) {
+    return Promise.reject(Object.assign(new Error('Invalid language'), { status: 400 }));
+  }
+  if (clientId == null || clientId === '') {
+    return Promise.reject(Object.assign(new Error('Client required'), { status: 400 }));
+  }
+  return ensureClientsPreferredLanguageColumn().then(() =>
+    queryAsync(
+      'UPDATE clients SET preferred_language = ? WHERE id = ?',
+      [code, clientId]
+    ).then(() => code)
+  );
+}
+
 // profile endpoint to return current client's profile info
 app.get('/api/profile', requireLogin, (req, res) => {
   const username = req.session.username || null;
@@ -938,13 +1007,28 @@ app.get('/api/profile', requireLogin, (req, res) => {
 
   lookupUserFlags(username, clientId, (flags) => {
     req.session.principleUser = flags.principleUser;
-    res.json({
-      clientName: req.session.clientName || null,
-      clientId: clientId || null,
-      username: username,
-      principleUser: flags.principleUser,
-      timezone: req.session.timezone || null
-    });
+    getClientPreferredLanguage(clientId)
+      .then((preferredLanguage) => {
+        res.json({
+          clientName: req.session.clientName || null,
+          clientId: clientId || null,
+          username: username,
+          principleUser: flags.principleUser,
+          timezone: req.session.timezone || null,
+          preferredLanguage: preferredLanguage
+        });
+      })
+      .catch((err) => {
+        console.error(err);
+        res.json({
+          clientName: req.session.clientName || null,
+          clientId: clientId || null,
+          username: username,
+          principleUser: flags.principleUser,
+          timezone: req.session.timezone || null,
+          preferredLanguage: 'en'
+        });
+      });
   });
 });
 
@@ -965,6 +1049,25 @@ app.post('/api/profile/timezone', requireLogin, (req, res) => {
   }
   req.session.timezone = timezone;
   res.json({ ok: true, timezone });
+});
+
+app.post('/api/profile/language', requireLogin, (req, res) => {
+  const language = normalizePortalLanguage(req.body && req.body.language);
+  if (!language) {
+    return res.status(400).json({ error: 'A valid language code is required.' });
+  }
+  setClientPreferredLanguage(req.session.clientId, language)
+    .then((code) => {
+      req.session.preferredLanguage = code;
+      res.json({ ok: true, language: code });
+    })
+    .catch((err) => {
+      console.error(err);
+      const status = err && err.status ? err.status : 500;
+      res.status(status).json({
+        error: status === 400 ? err.message : 'Unable to save language preference.'
+      });
+    });
 });
 
 // Public event registration — stateless; no session data stored per user

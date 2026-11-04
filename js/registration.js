@@ -8,16 +8,23 @@ function logInteraction(action, details) {
 }
 
 var EVENT_CHECKBOX_FIELDS = [
-  { name: 'individualPatterns', key: 'individual_patterns', label: 'individual patterns' },
-  { name: 'individualSparring', key: 'individual_sparring', label: 'individual sparring' },
-  { name: 'individualSpecialTechnique', key: 'individual_special_technique', label: 'individual special technique' },
-  { name: 'individualPowerTest', key: 'individual_power_test', label: 'individual power test' },
-  { name: 'teamPatterns', key: 'team_patterns', label: 'team patterns' },
-  { name: 'teamSparring', key: 'team_sparring', label: 'team sparring' },
-  { name: 'teamSpecialTechnique', key: 'team_special_technique', label: 'team special technique' },
-  { name: 'teamPowerTest', key: 'team_power_test', label: 'team power test' },
-  { name: 'preArrangedSparring', key: 'pre_arranged_sparring', label: 'pre-arranged sparring' }
+  { name: 'individualPatterns', key: 'individual_patterns', label: 'individual patterns', i18nKey: 'eventForm.individualPatterns' },
+  { name: 'individualSparring', key: 'individual_sparring', label: 'individual sparring', i18nKey: 'eventForm.individualSparring' },
+  { name: 'individualSpecialTechnique', key: 'individual_special_technique', label: 'individual special technique', i18nKey: 'eventForm.individualSpecialTechnique' },
+  { name: 'individualPowerTest', key: 'individual_power_test', label: 'individual power test', i18nKey: 'eventForm.individualPowerTest' },
+  { name: 'teamPatterns', key: 'team_patterns', label: 'team patterns', i18nKey: 'eventForm.teamPatterns' },
+  { name: 'teamSparring', key: 'team_sparring', label: 'team sparring', i18nKey: 'eventForm.teamSparring' },
+  { name: 'teamSpecialTechnique', key: 'team_special_technique', label: 'team special technique', i18nKey: 'eventForm.teamSpecialTechnique' },
+  { name: 'teamPowerTest', key: 'team_power_test', label: 'team power test', i18nKey: 'eventForm.teamPowerTest' },
+  { name: 'preArrangedSparring', key: 'pre_arranged_sparring', label: 'pre-arranged sparring', i18nKey: 'eventForm.preArrangedSparring' }
 ];
+
+function eventFieldLabel(field) {
+  if (field && field.i18nKey && window.PMA_I18N && typeof window.PMA_I18N.t === 'function') {
+    return window.PMA_I18N.t(field.i18nKey);
+  }
+  return (field && field.label) || '';
+}
 
 var TEAM_AGE_YEARS = {
   'pre-junior': 13,
@@ -64,7 +71,7 @@ function syncAthleteTeamEventHint() {
     .filter(function(field) {
       return isTeamEventKey(field.key) && allowed.indexOf(field.key) !== -1;
     })
-    .map(function(field) { return field.label; });
+    .map(function(field) { return eventFieldLabel(field); });
 
   // Custom event types that include "team" (e.g. test_team_event_2) also belong here.
   allowed.forEach(function(key) {
@@ -237,12 +244,6 @@ function getEventDateFromRow(eventRow, snakeKey, displayKeys) {
     if (fromField) return fromField;
   }
   return '';
-}
-
-function formatDateRangeLine(prefix, startValue, endValue) {
-  var range = formatCompactDateRange(startValue, endValue);
-  if (!range) range = 'dates TBD';
-  return prefix + range;
 }
 
 function getEventLocationFromRow(eventRow) {
@@ -529,7 +530,7 @@ function getSelectedEventLabels() {
       if (labelEl && labelEl.hidden) return false;
       return !!input.checked;
     })
-    .map(function(field) { return field.label; });
+    .map(function(field) { return eventFieldLabel(field); });
 
   getSelectedOtherEventKeys().forEach(function(key) {
     labels.push(key.replace(/_/g, ' '));
@@ -1440,22 +1441,37 @@ function appendEventMetaLines(container, eventRow, linkClassName, linkRowClassNa
   var location = getEventLocationFromRow(eventRow);
   var contact = eventRow.event_contact || getEventField(eventRow, 'event_contact') || '';
 
-  var locationLine = document.createElement('div');
-  locationLine.textContent = 'location: ' + (location || 'TBD');
-  container.appendChild(locationLine);
+  function t(key, params) {
+    return (window.PMA_I18N && window.PMA_I18N.t) ? window.PMA_I18N.t(key, params) : key;
+  }
 
-  var eventDatesLine = document.createElement('div');
-  eventDatesLine.textContent = formatDateRangeLine('event date: ', eventStartRaw, eventEndRaw);
-  container.appendChild(eventDatesLine);
+  function appendMetaLine(labelText, valueText) {
+    var line = document.createElement('div');
+    line.className = 'event-meta-line';
+    var labelEl = document.createElement('span');
+    labelEl.className = 'event-meta-label';
+    labelEl.textContent = labelText;
+    var valueEl = document.createElement('span');
+    valueEl.className = 'event-meta-value';
+    valueEl.textContent = valueText;
+    line.appendChild(labelEl);
+    line.appendChild(document.createTextNode(' '));
+    line.appendChild(valueEl);
+    container.appendChild(line);
+  }
 
-  var regDatesLine = document.createElement('div');
-  regDatesLine.textContent = formatDateRangeLine('registration date: ', regOpenRaw, regCloseRaw);
-  container.appendChild(regDatesLine);
+  appendMetaLine(t('registration.locationLabel'), location || t('registration.tbd'));
+  appendMetaLine(
+    t('registration.eventDateLabel'),
+    formatCompactDateRange(eventStartRaw, eventEndRaw) || t('registration.tbd')
+  );
+  appendMetaLine(
+    t('registration.registrationDateLabel'),
+    formatCompactDateRange(regOpenRaw, regCloseRaw) || t('registration.tbd')
+  );
 
   if (contact) {
-    var contactLine = document.createElement('div');
-    contactLine.textContent = 'contact: ' + contact;
-    container.appendChild(contactLine);
+    appendMetaLine(t('registration.contactLabel'), contact);
   }
 
   var eventLink = eventRow.event_link || getEventField(eventRow, 'event_link');
@@ -1465,7 +1481,7 @@ function appendEventMetaLines(container, eventRow, linkClassName, linkRowClassNa
     var link = document.createElement('a');
     link.className = linkClassName || 'event-card-link';
     link.href = eventLink;
-    link.textContent = 'Event Link';
+    link.textContent = t('registration.eventLink');
     link.title = 'opens event website';
     link.target = '_blank';
     link.rel = 'noopener noreferrer';

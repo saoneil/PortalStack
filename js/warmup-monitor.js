@@ -4,6 +4,10 @@ import { logInteraction } from './portal-log.js';
 const SOURCE_W = 1920;
 const SOURCE_H = 1080;
 
+function t(key, params) {
+  return (window.PMA_I18N && window.PMA_I18N.t) ? window.PMA_I18N.t(key, params) : key;
+}
+
 function escapeHtml(text) {
   return String(text ?? '')
     .replace(/&/g, '&amp;')
@@ -32,21 +36,21 @@ function gridForCount(count) {
 }
 
 function buildRingSection(inst) {
-  const ringLabel = escapeHtml(inst.ringLabel || `Ring ${inst.ringNumber || ''}`);
+  const ringLabel = escapeHtml(inst.ringLabel || t('warmup.ringN', { n: inst.ringNumber || '' }));
   const base = String(inst.appUrl || '').replace(/\/+$/, '');
 
   if (!base) {
     return (
       `<section class="warmup-ring-cell is-empty" data-ring="${ringLabel}">`
       + `<div class="warmup-ring-label">${ringLabel}</div>`
-      + `<div class="warmup-ring-empty">No scoring app assigned</div>`
+      + `<div class="warmup-ring-empty">${escapeHtml(t('warmup.noData'))}</div>`
       + `</section>`
     );
   }
 
   const tiles = [
-    ['Scoreboard', `${base}/scoreboard?monitor=1`, 'scoreboard'],
-    ['Division viewer', `${base}/control_panel?monitor=1&warmup=1`, 'division']
+    [t('warmup.scoreboard'), `${base}/scoreboard?monitor=1`, 'scoreboard'],
+    [t('domain.division'), `${base}/control_panel?monitor=1&warmup=1`, 'division']
   ];
 
   const tileHtml = tiles.map(([label, url, kind]) => (

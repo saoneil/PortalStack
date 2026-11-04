@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="/images/PMA_Score_8.png">
-  <title>Draw Creation</title>
+  <title data-i18n="divisionAdvanced.title">Draw Creation</title>
   <link rel="stylesheet" href="/css/landing.css">
   <link rel="stylesheet" href="/css/division-advanced.css">
+  <script src="/js/i18n.js"></script>
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
@@ -20,10 +21,10 @@
   <main class="division-advanced-main">
     <div class="division-advanced-top">
       <div class="division-advanced-heading">
-        <h1 class="division-advanced-title">Draw Creation</h1>
-        <p class="division-advanced-subtitle">select an event, then choose how to build divisions</p>
+        <h1 class="division-advanced-title" data-i18n="divisionAdvanced.title">Draw Creation</h1>
+        <p class="division-advanced-subtitle" data-i18n="divisionAdvanced.subtitle">select an event, then choose how to build divisions</p>
       </div>
-      <a href="/landing" class="action-btn division-advanced-back-btn">← back to portal</a>
+      <a href="/landing" class="action-btn division-advanced-back-btn" data-i18n="chrome.backToPortal">← back to portal</a>
     </div>
 
     <div id="daToast" class="da-toast" hidden></div>
@@ -31,21 +32,21 @@
     <div class="da-start" id="divisionAdvancedWorkspace">
       <div class="da-status-ring" id="workflowStatusRing">
         <div class="da-status-ring-content">
-          <p id="workflowProgressText" class="da-status-ring-msg">select an event</p>
+          <p id="workflowProgressText" class="da-status-ring-msg" data-i18n="divisionAdvanced.selectAnEvent">select an event</p>
           <div class="da-event-gate">
-            <label for="eventSelect">event</label>
+            <label for="eventSelect" data-i18n="divisionAdvanced.event">event</label>
             <select id="eventSelect" class="da-select da-event-select">
-              <option value="">— select an event —</option>
+              <option value="" data-i18n="chrome.selectEvent">— select an event —</option>
             </select>
           </div>
 
           <div id="daDivisionChoice" class="da-division-choice" hidden>
-            <button type="button" id="useDefaultDivisionsBtn" class="da-choice-btn da-choice-btn-default">
+            <button type="button" id="useDefaultDivisionsBtn" class="da-choice-btn da-choice-btn-default" data-i18n="divisionAdvanced.useDefaultDivisions">
               Use Default Divisions
             </button>
             <div class="da-choice-split">
               <div class="da-template-picker" id="wheelTemplatePicker">
-                <button type="button" id="wheelTemplateToggle" class="da-select da-choice-select da-template-toggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="wheelTemplateMenu">
+                <button type="button" id="wheelTemplateToggle" class="da-select da-choice-select da-template-toggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="wheelTemplateMenu" data-i18n="divisionAdvanced.divisionTemplates">
                   — division templates —
                 </button>
                 <ul id="wheelTemplateMenu" class="da-template-menu" role="listbox" hidden></ul>
@@ -546,5 +547,13 @@
     }());
   </script>
   <script type="module" src="/js/division-advanced/main.js"></script>
+  <script>
+    if (window.PMA_I18N) {
+      window.PMA_I18N.ready(function (i18n) {
+        i18n.applyI18n(document);
+        i18n.onLangChange(function () { i18n.applyI18n(document); });
+      });
+    }
+  </script>
 </body>
 </html>

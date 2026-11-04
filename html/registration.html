@@ -5,29 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="/images/PMA_Score_8.png">
-  <title>Event Information</title>
+  <title data-i18n="registration.title">Event Information</title>
   <link rel="stylesheet" href="/css/registration.css">
+  <script src="/js/i18n.js"></script>
 </head>
 <body>
   <div class="page-wrapper">
     <div class="card">
-      <h1>event information</h1>
+      <h1 data-i18n="registration.title">event information</h1>
 
       <p id="eventStatus" class="status-message" role="status"></p>
 
-      <p id="eventGridHint" class="event-grid-hint" aria-live="polite">
+      <p id="eventGridHint" class="event-grid-hint" aria-live="polite" data-i18n="registration.tapEvent">
         tap an event for details
       </p>
 
       <div id="eventGrid" class="event-grid">
-        <p class="event-grid-loading">loading events...</p>
+        <p class="event-grid-loading" data-i18n="registration.loadingEvents">loading events...</p>
       </div>
 
       <section id="eventFocusStage" class="event-focus-stage" hidden aria-live="polite">
-        <nav id="eventPublicResources" class="event-public-resources" hidden aria-label="Event resources">
-          <a id="eventDrawsLink" class="event-resource-link event-resource-link-primary" href="#" target="_blank" rel="noopener">View Draws</a>
-          <a id="eventDigitalIdLink" class="event-resource-link" href="#" target="_blank" rel="noopener">Digital ID Card</a>
-          <a id="eventLiveScheduleLink" class="event-resource-link" href="#" target="_blank" rel="noopener">Live Schedule</a>
+        <nav id="eventPublicResources" class="event-public-resources" hidden data-i18n-aria-label="registration.eventResources" aria-label="Event resources">
+          <a id="eventDrawsLink" class="event-resource-link event-resource-link-primary" href="#" target="_blank" rel="noopener" data-i18n="registration.viewDraws">View Draws</a>
+          <a id="eventDigitalIdLink" class="event-resource-link" href="#" target="_blank" rel="noopener" data-i18n="registration.digitalIdCard">Digital ID Card</a>
+          <a id="eventLiveScheduleLink" class="event-resource-link" href="#" target="_blank" rel="noopener" data-i18n="registration.liveSchedule">Live Schedule</a>
         </nav>
         <div id="eventFocusPoster" class="event-focus-poster" aria-hidden="false"></div>
         <aside id="eventFocusDetails" class="event-focus-details"></aside>
@@ -36,25 +37,25 @@
       <div id="registrationClosedWarning" class="registration-closed-warning" hidden>
         <div class="warning-icon">⚠</div>
         <div class="warning-content">
-          <h3>Registration Closed</h3>
-          <p>The registration deadline for this event has passed. Registration is no longer available.</p>
+          <h3 data-i18n="registration.registrationClosed">Registration Closed</h3>
+          <p data-i18n="registration.registrationClosedBody">The registration deadline for this event has passed. Registration is no longer available.</p>
         </div>
       </div>
 
       <section id="registrationFlow" class="entry-fields-section" hidden>
-        <h2>registration details</h2>
+        <h2 data-i18n="registration.registrationDetails">registration details</h2>
         <div class="form-column">
         <form id="entryFieldsForm" class="registration-form" autocomplete="on">
           <div class="block-cube full-width">
-            <select id="reg-role" class="field-select field-empty" name="role" aria-label="role">
-              <option value="">role</option>
-              <option value="athlete">athlete</option>
-              <option value="team">team</option>
-              <option value="coach">coach</option>
-              <option value="umpire">umpire</option>
-              <option value="vip">vip</option>
-              <option value="medical">medical</option>
-              <option value="volunteer">volunteer</option>
+            <select id="reg-role" class="field-select field-empty" name="role" data-i18n-aria-label="registration.role" aria-label="role">
+              <option value="" data-i18n="registration.role">role</option>
+              <option value="athlete" data-i18n="registration.athlete">athlete</option>
+              <option value="team" data-i18n="registration.team">team</option>
+              <option value="coach" data-i18n="registration.coach">coach</option>
+              <option value="umpire" data-i18n="registration.umpire">umpire</option>
+              <option value="vip" data-i18n="registration.vip">vip</option>
+              <option value="medical" data-i18n="registration.medical">medical</option>
+              <option value="volunteer" data-i18n="registration.volunteer">volunteer</option>
             </select>
             <div class="bg-top"><div class="bg-inner"></div></div>
             <div class="bg-right"><div class="bg-inner"></div></div>
@@ -65,21 +66,21 @@
 
           <div id="athleteFields" class="role-fields" hidden>
             <div class="block-cube full-width">
-              <input id="reg-email" type="email" name="contactEmail" maxlength="100" autocomplete="email" placeholder="email" aria-label="email" />
+              <input id="reg-email" type="email" name="contactEmail" maxlength="100" autocomplete="email" data-i18n-placeholder="registration.email" placeholder="email" data-i18n-aria-label="registration.email" aria-label="email" />
               <div class="bg-top"><div class="bg-inner"></div></div>
               <div class="bg-right"><div class="bg-inner"></div></div>
               <div class="bg"><div class="bg-inner"></div></div>
             </div>
 
             <div class="block-cube">
-              <input id="reg-first-name" type="text" name="firstName" maxlength="100" autocomplete="given-name" placeholder="first name" aria-label="first name" />
+              <input id="reg-first-name" type="text" name="firstName" maxlength="100" autocomplete="given-name" data-i18n-placeholder="registration.firstName" placeholder="first name" data-i18n-aria-label="registration.firstName" aria-label="first name" />
               <div class="bg-top"><div class="bg-inner"></div></div>
               <div class="bg-right"><div class="bg-inner"></div></div>
               <div class="bg"><div class="bg-inner"></div></div>
             </div>
 
             <div class="block-cube">
-              <input id="reg-last-name" type="text" name="lastName" maxlength="100" autocomplete="family-name" placeholder="last name" aria-label="last name" />
+              <input id="reg-last-name" type="text" name="lastName" maxlength="100" autocomplete="family-name" data-i18n-placeholder="registration.lastName" placeholder="last name" data-i18n-aria-label="registration.lastName" aria-label="last name" />
               <div class="bg-top"><div class="bg-inner"></div></div>
               <div class="bg-right"><div class="bg-inner"></div></div>
               <div class="bg"><div class="bg-inner"></div></div>
@@ -162,11 +163,11 @@
             <fieldset class="events-group full-width" id="athleteEventsGroup">
               <legend class="input-label">events</legend>
               <div class="checkbox-grid" id="athleteEventsGrid">
-                <label class="checkbox-item"><input type="checkbox" name="individualPatterns" value="1" checked /> individual patterns</label>
-                <label class="checkbox-item"><input type="checkbox" name="individualSparring" value="1" checked /> individual sparring</label>
-                <label class="checkbox-item"><input type="checkbox" name="individualSpecialTechnique" value="1" /> individual special technique</label>
-                <label class="checkbox-item"><input type="checkbox" name="individualPowerTest" value="1" /> individual power test</label>
-                <label class="checkbox-item"><input type="checkbox" name="preArrangedSparring" value="1" /> pre-arranged sparring</label>
+                <label class="checkbox-item"><input type="checkbox" name="individualPatterns" value="1" checked /> <span data-i18n="eventForm.individualPatterns">individual patterns</span></label>
+                <label class="checkbox-item"><input type="checkbox" name="individualSparring" value="1" checked /> <span data-i18n="eventForm.individualSparring">individual sparring</span></label>
+                <label class="checkbox-item"><input type="checkbox" name="individualSpecialTechnique" value="1" /> <span data-i18n="eventForm.individualSpecialTechnique">individual special technique</span></label>
+                <label class="checkbox-item"><input type="checkbox" name="individualPowerTest" value="1" /> <span data-i18n="eventForm.individualPowerTest">individual power test</span></label>
+                <label class="checkbox-item"><input type="checkbox" name="preArrangedSparring" value="1" /> <span data-i18n="eventForm.preArrangedSparring">pre-arranged sparring</span></label>
               </div>
               <div id="athleteTeamEventsHint" class="athlete-team-events-hint" hidden></div>
             </fieldset>
@@ -236,10 +237,10 @@
             <fieldset class="events-group full-width" id="teamEventsGroup">
               <legend class="input-label">events</legend>
               <div class="checkbox-grid" id="teamEventsGrid">
-                <label class="checkbox-item"><input type="checkbox" name="teamPatterns" value="1" /> team patterns</label>
-                <label class="checkbox-item"><input type="checkbox" name="teamSparring" value="1" /> team sparring</label>
-                <label class="checkbox-item"><input type="checkbox" name="teamSpecialTechnique" value="1" /> team special technique</label>
-                <label class="checkbox-item"><input type="checkbox" name="teamPowerTest" value="1" /> team power test</label>
+                <label class="checkbox-item"><input type="checkbox" name="teamPatterns" value="1" /> <span data-i18n="eventForm.teamPatterns">team patterns</span></label>
+                <label class="checkbox-item"><input type="checkbox" name="teamSparring" value="1" /> <span data-i18n="eventForm.teamSparring">team sparring</span></label>
+                <label class="checkbox-item"><input type="checkbox" name="teamSpecialTechnique" value="1" /> <span data-i18n="eventForm.teamSpecialTechnique">team special technique</span></label>
+                <label class="checkbox-item"><input type="checkbox" name="teamPowerTest" value="1" /> <span data-i18n="eventForm.teamPowerTest">team power test</span></label>
               </div>
             </fieldset>
           </div>
@@ -381,18 +382,23 @@
           </div>
 
           <div id="submitRow" class="submit-row full-width" hidden>
-            <p class="registration-legal-notice">By registering, you agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
+            <p class="registration-legal-notice">
+              <span data-i18n="registration.legalAgreePrefix">By registering, you agree to the</span>
+              <a href="/terms" target="_blank" rel="noopener noreferrer" data-i18n="chrome.terms">Terms</a>
+              <span data-i18n="index.and">and</span>
+              <a href="/privacy" target="_blank" rel="noopener noreferrer" data-i18n="chrome.privacyPolicy">Privacy Policy</a>.
+            </p>
             <button type="button" class="btn block-cube block-cube-hover" id="reviewWaiverBtn" hidden>
               <div class="bg-top"><div class="bg-inner"></div></div>
               <div class="bg-right"><div class="bg-inner"></div></div>
               <div class="bg"><div class="bg-inner"></div></div>
-              <div class="text">accept waiver</div>
+              <div class="text" data-i18n="registration.acceptWaiver">accept waiver</div>
             </button>
             <button type="submit" class="btn block-cube block-cube-hover" id="submitRegistrationBtn">
               <div class="bg-top"><div class="bg-inner"></div></div>
               <div class="bg-right"><div class="bg-inner"></div></div>
               <div class="bg"><div class="bg-inner"></div></div>
-              <div class="text">submit registration</div>
+              <div class="text" data-i18n="registration.submitRegistration">submit registration</div>
             </button>
           </div>
         </form>
@@ -405,13 +411,13 @@
           <div class="bg-top"><div class="bg-inner"></div></div>
           <div class="bg-right"><div class="bg-inner"></div></div>
           <div class="bg"><div class="bg-inner"></div></div>
-          <div class="text">back to event page</div>
+          <div class="text" data-i18n="registration.backToEventPage">back to event page</div>
         </button>
         <a id="backToPortalBtn" class="btn block-cube block-cube-hover registration-nav-btn" href="/">
           <div class="bg-top"><div class="bg-inner"></div></div>
           <div class="bg-right"><div class="bg-inner"></div></div>
           <div class="bg"><div class="bg-inner"></div></div>
-          <div class="text">← back to portal</div>
+          <div class="text" data-i18n="chrome.backToPortal">← back to portal</div>
         </a>
       </div>
     </div>
@@ -476,5 +482,16 @@
   </div>
 
   <script src="/js/registration.js" defer></script>
+  <script>
+    if (window.PMA_I18N) {
+      window.PMA_I18N.ready(function (i18n) {
+        i18n.applyI18n(document);
+        i18n.onLangChange(function () {
+          i18n.applyI18n(document);
+          if (typeof syncGridFocusState === 'function') syncGridFocusState();
+        });
+      });
+    }
+  </script>
 </body>
 </html>

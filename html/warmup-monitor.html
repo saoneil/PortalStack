@@ -5,11 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="/images/PMA_Score_8.png">
-  <title>Warm-Up Area Monitor</title>
+  <title data-i18n="warmup.title">Warm-Up Area Monitor</title>
   <link rel="stylesheet" href="/css/warmup-monitor.css">
+  <script src="/js/i18n.js"></script>
 </head>
 <body class="warmup-monitor-page">
   <main id="warmupMonitorWall" class="warmup-monitor-wall" aria-live="polite"></main>
   <script type="module" src="/js/warmup-monitor.js"></script>
+  <script>
+    if (window.PMA_I18N) {
+      window.PMA_I18N.ready(function (i18n) {
+        i18n.applyI18n(document);
+        i18n.onLangChange(function () { i18n.applyI18n(document); });
+      });
+    }
+  </script>
 </body>
 </html>

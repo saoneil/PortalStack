@@ -996,6 +996,14 @@ h2 {
   margin-bottom: 0;
 }
 
+.event-meta-label {
+  color: #00d4ff;
+}
+
+.event-meta-value {
+  color: rgba(255, 255, 255, 0.85);
+}
+
 .event-focus-link-row {
   margin-top: 8px;
   padding-top: 12px;
@@ -1099,6 +1107,14 @@ h2 {
   font-size: 11px;
   text-align: left;
   line-height: 1.6;
+}
+
+.event-card-dates .event-meta-label {
+  color: #00d4ff;
+}
+
+.event-card-dates .event-meta-value {
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .event-card-dates div {

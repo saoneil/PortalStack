@@ -5,31 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Secure client login for the PMA Club Portal. Authorized users only.">
   <meta name="robots" content="noindex, nofollow">
-  <title>Club Portal | Secure Login</title>
+  <title data-i18n="login.title">Club Portal | Secure Login</title>
   <link rel="icon" type="image/png" href="/images/PMA_Score_8.png">
   <link rel="stylesheet" href="/css/index.css">
+  <script src="/js/i18n.js"></script>
 </head>
 <body>
   <div class="center-container">
-    <h1 class="portal-title">club portal</h1>
+    <h1 class="portal-title" data-i18n="login.title">club portal</h1>
 
     <form id="loginForm" class="form" action="/index" method="post" autocomplete="on">
       <div class="control block-cube block-input">
-        <input id="login-client" type="text" name="client" placeholder="client name" required autocomplete="organization" aria-label="Assigned client name" />
+        <input id="login-client" type="text" name="client" data-i18n-placeholder="login.clientName" placeholder="client name" required autocomplete="organization" data-i18n-aria-label="login.ariaClient" aria-label="Assigned client name" />
         <div class="bg-top"><div class="bg-inner"></div></div>
         <div class="bg-right"><div class="bg-inner"></div></div>
         <div class="bg"><div class="bg-inner"></div></div>
       </div>
 
       <div class="control block-cube block-input">
-        <input id="login-username" type="text" name="username" placeholder="username" required autocomplete="username" aria-label="Username or email" />
+        <input id="login-username" type="text" name="username" data-i18n-placeholder="login.username" placeholder="username" required autocomplete="username" data-i18n-aria-label="login.ariaUsername" aria-label="Username or email" />
         <div class="bg-top"><div class="bg-inner"></div></div>
         <div class="bg-right"><div class="bg-inner"></div></div>
         <div class="bg"><div class="bg-inner"></div></div>
       </div>
 
       <div class="control block-cube block-input">
-        <input id="login-password" type="password" name="password" placeholder="password" required autocomplete="current-password" aria-label="Password" />
+        <input id="login-password" type="password" name="password" data-i18n-placeholder="login.password" placeholder="password" required autocomplete="current-password" data-i18n-aria-label="login.ariaPassword" aria-label="Password" />
         <div class="bg-top"><div class="bg-inner"></div></div>
         <div class="bg-right"><div class="bg-inner"></div></div>
         <div class="bg"><div class="bg-inner"></div></div>
@@ -39,7 +40,7 @@
         <div class="bg-top"><div class="bg-inner"></div></div>
         <div class="bg-right"><div class="bg-inner"></div></div>
         <div class="bg"><div class="bg-inner"></div></div>
-        <div class="text">login</div>
+        <div class="text" data-i18n="login.login">login</div>
       </button>
     </form>
 
@@ -48,7 +49,7 @@
         <div class="bg-top"><div class="bg-inner"></div></div>
         <div class="bg-right"><div class="bg-inner"></div></div>
         <div class="bg"><div class="bg-inner"></div></div>
-        <div class="text">create account</div>
+        <div class="text" data-i18n="login.createAccount">create account</div>
       </a>
     </div>
 
@@ -57,29 +58,44 @@
         <div class="bg-top"><div class="bg-inner"></div></div>
         <div class="bg-right"><div class="bg-inner"></div></div>
         <div class="bg"><div class="bg-inner"></div></div>
-        <div class="text">← back to portal</div>
+        <div class="text" data-i18n="login.backToPortal">← back to portal</div>
       </a>
     </div>
 
     <div class="trust-footer" aria-label="Legal and security information">
-      <p>Official PMA access portal for approved club clients. Never share credentials. 
-        If this page is unexpected, close it and contact your PMA administrator. 
-        By continuing, you agree to the <a href="/terms">Terms</a> 
-        and <a href="/privacy">Privacy Policy</a>.</p>
+      <p>
+        <span data-i18n="login.trust">Official PMA access portal for approved club clients. Never share credentials. If this page is unexpected, close it and contact your PMA administrator. By continuing, you agree to the</span>
+        <a href="/terms" data-i18n="chrome.terms">Terms</a>
+        <span data-i18n="index.and">and</span>
+        <a href="/privacy" data-i18n="chrome.privacyPolicy">Privacy Policy</a>.
+      </p>
+      <div class="index-lang-row">
+        <label for="portalLanguageSelect" class="visually-hidden" data-i18n="chrome.language">Language:</label>
+        <select id="portalLanguageSelect" class="index-lang-select" aria-label="Language"></select>
+      </div>
     </div>
   </div>
 
   <div id="portalMessageOverlay" class="portal-message-overlay" hidden>
     <div class="portal-message-card" role="dialog" aria-modal="true" aria-labelledby="portalMessageTitle">
-      <h3 id="portalMessageTitle" class="portal-message-title">notice</h3>
+      <h3 id="portalMessageTitle" class="portal-message-title" data-i18n="chrome.notice">notice</h3>
       <p id="portalMessageText" class="portal-message-text"></p>
       <div class="portal-message-actions">
-        <button type="button" id="portalMessageOkBtn" class="portal-message-btn">ok</button>
+        <button type="button" id="portalMessageOkBtn" class="portal-message-btn" data-i18n="chrome.ok">ok</button>
       </div>
     </div>
   </div>
 
   <script src="/js/portal-message.js" defer></script>
   <script src="/js/login.js" defer></script>
+  <script>
+    if (window.PMA_I18N) {
+      window.PMA_I18N.ready(function (i18n) {
+        i18n.bindLangSelect(document.getElementById('portalLanguageSelect'));
+        i18n.applyI18n(document);
+        i18n.onLangChange(function () { i18n.applyI18n(document); });
+      });
+    }
+  </script>
 </body>
 </html>

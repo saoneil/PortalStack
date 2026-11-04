@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="/images/PMA_Score_8.png">
-  <title>Privacy Policy | Club Portal</title>
+  <title data-i18n="legal.privacyTitle">Privacy Policy | Club Portal</title>
+  <script src="/js/i18n.js"></script>
   <style>
     *, ::before, ::after { box-sizing: border-box; }
     body {
@@ -39,7 +40,7 @@
 </head>
 <body>
   <main class="card">
-    <h1>Privacy Policy</h1>
+    <h1 data-i18n="legal.privacyTitle">Privacy Policy</h1>
     <p>This portal is provided for authorized client and club users. We collect only information needed to operate account access and service functionality.</p>
     <ul>
       <li>Account data: client identifier, username, encrypted password, and session details.</li>
@@ -48,9 +49,17 @@
     </ul>
     <p>We do not intentionally collect sensitive personal information through this portal unless required for account operation. Access is restricted to authorized users and administrators.</p>
     <p>If you believe your account data is incorrect or need assistance, please contact your club administrator.</p>
-    <p><a href="/">Back to login</a></p>
+    <p><a href="/" data-i18n="legal.backHome">← back to portal</a></p>
     <p class="muted">&copy; 2025&ndash;2026 Performance Martial Arts. PMA Score is a product name. All rights reserved.</p>
     <p class="muted">Last updated: August 26, 2026</p>
   </main>
+  <script>
+    if (window.PMA_I18N) {
+      window.PMA_I18N.ready(function (i18n) {
+        i18n.applyI18n(document);
+        i18n.onLangChange(function () { i18n.applyI18n(document); });
+      });
+    }
+  </script>
 </body>
 </html>

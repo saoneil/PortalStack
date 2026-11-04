@@ -221,8 +221,16 @@
   }
 
   function detectLang() {
-    var sel = document.getElementById('pricingLanguageSelect');
-    if (sel && sel.value && STRINGS[sel.value]) return sel.value;
+    if (window.PMA_I18N && typeof window.PMA_I18N.getLang === 'function') {
+      var portalLang = window.PMA_I18N.getLang();
+      if (portalLang === 'am') return 'en';
+      if (portalLang && STRINGS[portalLang]) return portalLang;
+    }
+    try {
+      var stored = localStorage.getItem('pma_lang');
+      if (stored === 'am') return 'en';
+      if (stored && STRINGS[stored]) return stored;
+    } catch (e) {}
     var match = /(?:pricing|payments)_([a-z]{2})\.html/i.exec(location.pathname);
     if (match && STRINGS[match[1]]) return match[1];
     var htmlLang = (document.documentElement.lang || '').slice(0, 2).toLowerCase();

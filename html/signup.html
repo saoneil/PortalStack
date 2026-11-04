@@ -7,40 +7,58 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="/images/PMA_Score_8.png">
   <link rel="stylesheet" href="css/signup.css" />
-  <title>Club Portal | Sign Up</title>
+  <title data-i18n="signup.title">Club Portal | Sign Up</title>
+  <script src="/js/i18n.js"></script>
+  <style>
+    .index-lang-row { margin-top: 12px; text-align: center; }
+    .index-lang-select {
+      background: #1a1a1a;
+      color: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font: inherit;
+      font-size: 12px;
+      padding: 4px 8px;
+      min-width: 140px;
+    }
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+  </style>
 </head>
 <body>
   <div class="center-wrapper">
-    <h1><center>register</center></h1>
-    <p>official registration for pre-approved PMA club users:</p>
+    <h1><center data-i18n="signup.title">register</center></h1>
+    <p data-i18n="signup.lead">official registration for pre-approved PMA club users:</p>
     <p class="request-access">
-      need access?
+      <span data-i18n="signup.needAccess">need access?</span>
       <a
         href="mailto:performance.ma.can@gmail.com?subject=PMA%20Club%20Portal%20access%20request&body=Hello%2C%0A%0AI%20would%20like%20to%20request%20access%20to%20the%20PMA%20Club%20Portal.%0A%0AName%3A%0AClub%20%2F%20organization%3A%0AEmail%3A%0A%0AThank%20you."
+        data-i18n="signup.emailRequest"
       >email me to request access</a>
     </p>
 
     <form id="registerForm" class="signup-form" action="/signup" method="post">
       <div class="control block-cube">
-        <label class="input-label" for="signup-client">assigned client name</label>
-        <input id="signup-client" type="text" name="client" placeholder="assigned client name" required autocomplete="organization" />
+        <label class="input-label" for="signup-client" data-i18n="signup.assignedClient">assigned client name</label>
+        <input id="signup-client" type="text" name="client" data-i18n-placeholder="signup.assignedClient" placeholder="assigned client name" required autocomplete="organization" />
         <div class="bg-top"><div class="bg-inner"></div></div>
         <div class="bg-right"><div class="bg-inner"></div></div>
         <div class="bg"><div class="bg-inner"></div></div>
       </div>
 
       <div class="control block-cube">
-        <label class="input-label" for="signup-username">username or email</label>
-        <input id="signup-username" type="text" name="username" placeholder="enter username/email" required autocomplete="username" />
+        <label class="input-label" for="signup-username" data-i18n="signup.usernameOrEmail">username or email</label>
+        <input id="signup-username" type="text" name="username" data-i18n-placeholder="signup.usernamePlaceholder" placeholder="enter username/email" required autocomplete="username" />
         <div class="bg-top"><div class="bg-inner"></div></div>
         <div class="bg-right"><div class="bg-inner"></div></div>
         <div class="bg"><div class="bg-inner"></div></div>
       </div>
-      <p id="username-error" class="field-error" hidden>That username is invalid. Please choose a different one.</p>
+      <p id="username-error" class="field-error" hidden data-i18n="signup.usernameInvalid">That username is invalid. Please choose a different one.</p>
 
       <div class="control block-cube">
-        <label class="input-label" for="signup-password">password (minimum 8 characters)</label>
-        <input id="signup-password" type="password" name="password" placeholder="choose password" required minlength="8" autocomplete="new-password" />
+        <label class="input-label" for="signup-password" data-i18n="signup.passwordLabel">password (minimum 8 characters)</label>
+        <input id="signup-password" type="password" name="password" data-i18n-placeholder="signup.passwordPlaceholder" placeholder="choose password" required minlength="8" autocomplete="new-password" />
         <div class="bg-top"><div class="bg-inner"></div></div>
         <div class="bg-right"><div class="bg-inner"></div></div>
         <div class="bg"><div class="bg-inner"></div></div>
@@ -50,7 +68,7 @@
         <div class="bg-top"><div class="bg-inner"></div></div>
         <div class="bg-right"><div class="bg-inner"></div></div>
         <div class="bg"><div class="bg-inner"></div></div>
-        <div class="text">register</div>
+        <div class="text" data-i18n="signup.register">register</div>
       </button>
     </form>
 
@@ -59,33 +77,49 @@
         <div class="bg-top"><div class="bg-inner"></div></div>
         <div class="bg-right"><div class="bg-inner"></div></div>
         <div class="bg"><div class="bg-inner"></div></div>
-        <div class="text">back to log-in</div>
+        <div class="text" data-i18n="chrome.backToLogin">back to log-in</div>
       </button>
     </form>
 
     <div class="trust-footer" aria-label="Legal and security information">
-      <p>Registration is limited to pre-approved client accounts.
-        If you were not invited to register,
+      <p>
+        <span data-i18n="signup.trust">Registration is limited to pre-approved client accounts. If you were not invited to register,</span>
         <a
           href="mailto:performance.ma.can@gmail.com?subject=PMA%20Club%20Portal%20access%20request&body=Hello%2C%0A%0AI%20would%20like%20to%20request%20access%20to%20the%20PMA%20Club%20Portal.%0A%0AName%3A%0AClub%20%2F%20organization%3A%0AEmail%3A%0A%0AThank%20you."
+          data-i18n="signup.emailRequest"
         >email me to request access</a>
-        or return to login.
-        By registering, you agree to the <a href="/terms">Terms</a>
-        and <a href="/privacy">Privacy Policy</a>.</p>
+        <span data-i18n="signup.orReturn">or return to login. By registering, you agree to the</span>
+        <a href="/terms" data-i18n="chrome.terms">Terms</a>
+        <span data-i18n="index.and">and</span>
+        <a href="/privacy" data-i18n="chrome.privacyPolicy">Privacy Policy</a>.
+      </p>
+      <div class="index-lang-row">
+        <label for="portalLanguageSelect" class="visually-hidden" data-i18n="chrome.language">Language:</label>
+        <select id="portalLanguageSelect" class="index-lang-select" aria-label="Language"></select>
+      </div>
     </div>
   </div>
 
   <div id="portalMessageOverlay" class="portal-message-overlay" hidden>
     <div class="portal-message-card" role="dialog" aria-modal="true" aria-labelledby="portalMessageTitle">
-      <h3 id="portalMessageTitle" class="portal-message-title">notice</h3>
+      <h3 id="portalMessageTitle" class="portal-message-title" data-i18n="chrome.notice">notice</h3>
       <p id="portalMessageText" class="portal-message-text"></p>
       <div class="portal-message-actions">
-        <button type="button" id="portalMessageOkBtn" class="portal-message-btn">ok</button>
+        <button type="button" id="portalMessageOkBtn" class="portal-message-btn" data-i18n="chrome.ok">ok</button>
       </div>
     </div>
   </div>
 
   <script src="/js/portal-message.js" defer></script>
   <script src="/js/signup.js" defer></script>
+  <script>
+    if (window.PMA_I18N) {
+      window.PMA_I18N.ready(function (i18n) {
+        i18n.bindLangSelect(document.getElementById('portalLanguageSelect'));
+        i18n.applyI18n(document);
+        i18n.onLangChange(function () { i18n.applyI18n(document); });
+      });
+    }
+  </script>
 </body>
 </html>

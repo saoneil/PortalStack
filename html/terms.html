@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="/images/PMA_Score_8.png">
-  <title>Terms of Use | PMA Score</title>
+  <title data-i18n="legal.termsTitle">Terms of Use | PMA Score</title>
+  <script src="/js/i18n.js"></script>
   <style>
     *, ::before, ::after { box-sizing: border-box; }
     body {
@@ -39,7 +40,7 @@
 </head>
 <body>
   <main class="card">
-    <h1>Terms of Use</h1>
+    <h1 data-i18n="legal.termsTitle">Terms of Use</h1>
     <p>This portal is intended for approved client and club users. By using this service, you agree to use it only for authorized business purposes.</p>
     <ul>
       <li>Do not share your login credentials or attempt to access unauthorized accounts.</li>
@@ -53,9 +54,17 @@
     <p>You keep ownership of the event and registration data you enter. You grant Performance Martial Arts the right to process and store that data to operate the service.</p>
     <p>Performance Martial Arts may assign its rights and obligations under these terms to a successor in connection with a sale, merger, or transfer of the PMA Score business.</p>
     <p>Service availability may vary due to maintenance, upgrades, or external dependencies. Continued use of the portal indicates acceptance of these terms.</p>
-    <p><a href="/">Back to login</a></p>
+    <p><a href="/" data-i18n="legal.backHome">← back to portal</a></p>
     <p class="muted">&copy; 2025&ndash;2026 Performance Martial Arts. PMA Score is a product name. All rights reserved.</p>
     <p class="muted">Last updated: August 26, 2026</p>
   </main>
+  <script>
+    if (window.PMA_I18N) {
+      window.PMA_I18N.ready(function (i18n) {
+        i18n.applyI18n(document);
+        i18n.onLangChange(function () { i18n.applyI18n(document); });
+      });
+    }
+  </script>
 </body>
 </html>

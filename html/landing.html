@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/png" href="/images/PMA_Score_8.png">
-  <title>client view</title>
+  <title data-i18n="landing.pageTitle">client view</title>
   <link rel="stylesheet" href="css/landing.css">
   <link rel="stylesheet" href="/css/pricing-mobile.css">
   <link rel="stylesheet" href="/css/paypal-terms.css">
+  <script src="/js/i18n.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="/js/pricing-mobile.js"></script>
   <script src="/js/paypal-terms.js"></script>
@@ -68,24 +69,50 @@
 </head>
 
 <body>
-  <div class="header-image-container">
-    <img src="/images/PMA_Score_8.png" alt="render_error" class="header-image">
-  </div>
-
-  <div id="clientHeader" class="client-header">
-    <button id="openPricingPaymentsBtn" class="action-btn ellipsis-btn" hidden><span class="ellipsis-text">&nbsp;&nbsp;&nbsp;</span></button>
-    <div id="profileLabel" class="profile-label">
-      Client: <span id="profileClientName" class="profile-client-name"></span>
+  <div class="landing-top-chrome">
+    <div class="landing-top-actions" hidden>
+      <div class="landing-id-grid landing-action-grid">
+        <div class="landing-id-row landing-action-home">
+          <span class="landing-id-key" data-i18n="chrome.home">home</span><span class="landing-id-colon">:</span>
+          <a id="homeLink" href="/" class="landing-id-value landing-action-icon" data-i18n-aria-label="chrome.home" data-i18n-title="chrome.home" aria-label="home" title="home">
+            <svg class="landing-action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M3 11 L12 3 L21 11 V21 H14 V14 H10 V21 H3 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" stroke-linecap="square" />
+            </svg>
+          </a>
+        </div>
+        <div class="landing-id-row landing-action-logout">
+          <span class="landing-id-key" data-i18n="chrome.logout">logout</span><span class="landing-id-colon">:</span>
+          <form id="logoutForm" action="/logout" method="get" class="logout-form landing-id-value">
+            <button type="submit" class="landing-action-icon" data-i18n-aria-label="chrome.logout" data-i18n-title="chrome.logout" aria-label="logout" title="logout">
+              <svg class="landing-action-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M10 4 H4 V20 H10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" />
+                <path d="M12 12 H22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+                <path d="M18 7 L23 12 L18 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" />
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="landing-top-brand">
+      <div class="header-image-container">
+        <img src="/images/PMA_Score_8.png" alt="render_error" class="header-image">
+      </div>
+      <div class="landing-top-ids" hidden>
+        <div class="landing-id-grid">
+          <div id="clientHeader" class="client-header landing-id-row">
+            <span class="landing-id-key" data-i18n="chrome.client">Client</span><span class="landing-id-colon">:</span>
+            <span id="profileClientName" class="landing-id-value profile-client-name"></span>
+          </div>
+          <div id="loggedInUser" class="logged-in-user landing-id-row">
+            <span class="landing-id-key" data-i18n="chrome.user">user</span><span class="landing-id-colon">:</span>
+            <span id="loggedInUsername" class="landing-id-value"></span>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
-
-  <div id="loggedInUser" class="logged-in-user" hidden>
-    <span class="logged-in-user-label">user: <span id="loggedInUsername"></span></span>
-    <a id="homeLink" href="/" class="logout-link home-link">home</a>
-    <form id="logoutForm" action="/logout" method="get" class="logout-form">
-      <button type="submit" class="logout-link">logout</button>
-    </form>
-  </div>
+  <div class="landing-header-spacer" aria-hidden="true"></div>
 
   <div id="release-notes-section">
     <button id="openReleaseNotesBtn" class="action-btn" style="display:none;">release notes/user guide</button>
@@ -94,68 +121,68 @@
   <div class="landing-tables-row">
     <div id="organizerToolsSection" class="landing-table-panel" hidden>
       <div class="scoring-system-text organizer-tools-heading">
-        <span>organizer tools:</span>
-        <select id="organizerEventSelect" class="event-select organizer-event-select" aria-label="Select event">
-          <option value="">— choose an event —</option>
+        <span data-i18n="landing.organizerTools">organizer tools:</span>
+        <select id="organizerEventSelect" class="event-select organizer-event-select" data-i18n-aria-label="landing.selectEventAria" aria-label="Select event">
+          <option value="" data-i18n="chrome.chooseEvent">— choose an event —</option>
         </select>
       </div>
       <div class="scoring-table-container">
         <table id="organizerToolsGrid">
           <tr>
-            <th>Type</th>
-            <th>Tool</th>
+            <th data-i18n="landing.type">Type</th>
+            <th data-i18n="landing.tool">Tool</th>
           </tr>
           <tr>
-            <td>Event Creation/Management</td>
+            <td data-i18n="landing.eventCreationManagement">Event Creation/Management</td>
             <td>
-              <a href="#" id="openEventCreationBtn">Creation</a>/<a href="#" id="openEventRegistrationBtn">Management</a>
+              <a href="#" id="openEventCreationBtn" data-i18n="landing.creation">Creation</a>/<a href="#" id="openEventRegistrationBtn" data-i18n="landing.management">Management</a>
             </td>
           </tr>
           <tr>
-            <td>Draw Creation</td>
+            <td data-i18n="landing.drawCreation">Draw Creation</td>
             <td>
-              <a href="#" id="openDrawCreationBtn">Build</a>
+              <a href="#" id="openDrawCreationBtn" data-i18n="landing.build">Build</a>
             </td>
           </tr>
           <tr>
-            <td>Live Event Schedule</td>
+            <td data-i18n="landing.liveEventSchedule">Live Event Schedule</td>
             <td>
               <div class="organizer-schedule-tool">
                 <span>
-                  <a href="#" id="openLiveScheduleToolBtn">Editor</a>/<a href="#" id="openLiveScheduleViewerBtn">Viewer</a>
+                  <a href="#" id="openLiveScheduleToolBtn" data-i18n="landing.editor">Editor</a>/<a href="#" id="openLiveScheduleViewerBtn" data-i18n="landing.viewer">Viewer</a>
                 </span>
-                <select id="organizerDaySelect" class="event-select organizer-day-select" aria-label="Focus day" disabled>
+                <select id="organizerDaySelect" class="event-select organizer-day-select" data-i18n-aria-label="landing.focusDayAria" aria-label="Focus day" disabled>
                   <option value="">—</option>
                 </select>
               </div>
             </td>
           </tr>
           <tr>
-            <td>Digital ID Card</td>
+            <td data-i18n="landing.digitalIdCard">Digital ID Card</td>
             <td>
-              <a href="#" id="openDigitalIdToolBtn">Open Tool</a>
+              <a href="#" id="openDigitalIdToolBtn" data-i18n="landing.openTool">Open Tool</a>
             </td>
           </tr>
           <tr>
-            <td>Umpire Management</td>
+            <td data-i18n="landing.umpireManagement">Umpire Management</td>
             <td>
-              <a href="#" id="openUmpireManagementBtn">Assign</a>
+              <a href="#" id="openUmpireManagementBtn" data-i18n="landing.assign">Assign</a>
             </td>
           </tr>
           <tr>
-            <td>Warm-Up Area Monitor</td>
+            <td data-i18n="landing.warmupMonitor">Warm-Up Area Monitor</td>
             <td>
-              <a href="/warmup-monitor" id="openWarmupMonitorBtn" target="_blank" rel="noopener noreferrer">Open Wall</a>
+              <a href="/warmup-monitor" id="openWarmupMonitorBtn" target="_blank" rel="noopener noreferrer" data-i18n="landing.openWall">Open Wall</a>
             </td>
           </tr>
           <tr>
-            <td>Get Event Results</td>
+            <td data-i18n="landing.getEventResults">Get Event Results</td>
             <td>
               <div class="event-results-tool">
-                <select id="eventResultsSelect" class="event-select event-results-select" aria-label="Select event with results">
-                  <option value="">— loading —</option>
+                <select id="eventResultsSelect" class="event-select event-results-select" data-i18n-aria-label="landing.selectEventResultsAria" aria-label="Select event with results">
+                  <option value="" data-i18n="chrome.loadingDash">— loading —</option>
                 </select>
-                <button type="button" id="downloadEventResultsBtn" class="event-results-download-btn" disabled title="Download results" aria-label="Download event results">↓</button>
+                <button type="button" id="downloadEventResultsBtn" class="event-results-download-btn" disabled data-i18n-title="landing.downloadResults" data-i18n-aria-label="landing.downloadEventResults" title="Download results" aria-label="Download event results">↓</button>
               </div>
             </td>
           </tr>
@@ -164,8 +191,7 @@
     </div>
 
     <div class="landing-table-panel scoring-system-section">
-      <!-- <h2 class="heading">please select a scoring system to continue:</h2> -->
-      <div class="scoring-system-text">select a scoring system:</div>
+      <div class="scoring-system-text" data-i18n="landing.selectScoring">select a scoring system:</div>
       <div class="scoring-table-container">
         <table id="grid"></table>
       </div>
@@ -173,43 +199,38 @@
   </div>
 
   <p class="landing-legal-footer">
-    &copy; Performance Martial Arts · PMA Score · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a>
+    <span data-i18n="chrome.copyrightPma">&copy; Performance Martial Arts · PMA Score</span>
+    · <a href="/terms" data-i18n="chrome.terms">Terms</a>
+    · <a href="/privacy" data-i18n="chrome.privacy">Privacy</a>
+    <span id="landingPaymentsSep" class="landing-payments-sep" hidden> · </span>
+    <button type="button" id="openPricingPaymentsBtn" class="landing-footer-link" hidden data-i18n="landing.payments">payments</button>
+    <span class="landing-payments-sep"> · </span>
+    <label class="landing-lang-label" for="portalLanguageSelect">
+      <span class="visually-hidden" data-i18n="chrome.language">Language:</span>
+      <select id="portalLanguageSelect" class="landing-footer-link landing-lang-select" aria-label="Language"></select>
+    </label>
   </p>
 
   <div id="qrOverlay" class="qr-overlay" style="display:none;">
     <div id="qrContainer" class="qr-container">
-      <button id="closeQrOverlayBtn" class="qr-close-btn" type="button" aria-label="Close QR codes">✕</button>
+      <button id="closeQrOverlayBtn" class="qr-close-btn" type="button" data-i18n-aria-label="landing.closeQr" aria-label="Close QR codes">✕</button>
       <div id="qrCode"></div>
     </div>
   </div>
 
   <div id="releaseNotesOverlay" class="release-notes-overlay" style="display:none;">
     <div class="release-notes-modal">
-      <button id="closeReleaseNotesOverlayBtn" class="modal-close-btn" type="button" aria-label="Close release notes">✕</button>
-      <h2 class="heading" style="color:#fff;">release notes</h2>
+      <button id="closeReleaseNotesOverlayBtn" class="modal-close-btn" type="button" data-i18n-aria-label="landing.closeReleaseNotes" aria-label="Close release notes">✕</button>
+      <h2 class="heading" style="color:#fff;" data-i18n="landing.releaseNotes">release notes</h2>
       <ul id="releaseNotesList" style="list-style:disc; padding:0; text-align:center; margin:0 auto; display:inline-block;"></ul>
     </div>
   </div>
 
   <div id="pricingOverlay" class="pricing-overlay-landing" style="display:none;">
     <div class="pricing-modal-landing" role="dialog" aria-modal="true" aria-labelledby="pricingModalTitle">
-      <button id="closePricingOverlayBtn" class="modal-close-btn" type="button" aria-label="Close payments">✕</button>
+      <button id="closePricingOverlayBtn" class="modal-close-btn" type="button" data-i18n-aria-label="landing.closePayments" aria-label="Close payments">✕</button>
       <div class="pricing-modal-header">
-        <h2 id="pricingModalTitle" class="modal-title">payments</h2>
-        <div class="lang-select-row">
-          <label for="pricingLanguageSelect">Language:</label>
-          <select id="pricingLanguageSelect" aria-label="Select pricing language">
-            <option value="en">English</option>
-            <option value="es">Espanol</option>
-            <option value="fr">Francais</option>
-            <option value="it">Italiano</option>
-            <option value="ja">日本語</option>
-            <option value="pl">Polski</option>
-            <option value="nl">Nederlands</option>
-            <option value="ms">Bahasa Melayu</option>
-            <option value="ru">Русский</option>
-          </select>
-        </div>
+        <h2 id="pricingModalTitle" class="modal-title" data-i18n="landing.payments">payments</h2>
       </div>
       <div class="pricing-modal-body">
         <div id="pricingEnglish" class="pricing-lang-panel"></div>
@@ -229,9 +250,9 @@
     <div class="large-modal-content">
       <button id="closeEventRegistrationBtn" class="modal-close-btn">✕</button>
       <div class="large-modal-body">
-      <h2 class="modal-title">event management</h2>
+      <h2 class="modal-title" data-i18n="landing.eventManagement">event management</h2>
       
-      <div id="eventRegEmptyState" style="display:none; text-align:center; color:#aaa; font-size:18px; margin:40px 0;">
+      <div id="eventRegEmptyState" style="display:none; text-align:center; color:#aaa; font-size:18px; margin:40px 0;" data-i18n="landing.youHaveNoEvents">
         you have no events
       </div>
       
@@ -251,68 +272,68 @@
           
           <form id="eventEditForm" class="event-form" style="margin-bottom:24px;">
             <div class="form-group">
-              <label for="editEventName">Event Name *</label>
+              <label for="editEventName" data-i18n="eventForm.eventName">Event Name *</label>
               <input type="text" id="editEventName" maxlength="100" required />
             </div>
 
             <div class="form-row">
               <div class="form-group">
-                <label for="editEventDateStart">Event Start Date *</label>
+                <label for="editEventDateStart" data-i18n="eventForm.eventStartDate">Event Start Date *</label>
                 <input type="date" id="editEventDateStart" required />
               </div>
               <div class="form-group">
-                <label for="editEventDateEnd">Event End Date *</label>
+                <label for="editEventDateEnd" data-i18n="eventForm.eventEndDate">Event End Date *</label>
                 <input type="date" id="editEventDateEnd" required />
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-group">
-                <label for="editRegOpenDate">Registration Open Date *</label>
+                <label for="editRegOpenDate" data-i18n="eventForm.regOpenDate">Registration Open Date *</label>
                 <input type="date" id="editRegOpenDate" required />
               </div>
               <div class="form-group">
-                <label for="editRegCloseDate">Registration Close Date *</label>
+                <label for="editRegCloseDate" data-i18n="eventForm.regCloseDate">Registration Close Date *</label>
                 <input type="date" id="editRegCloseDate" required />
               </div>
             </div>
 
             <div class="form-group">
-              <label for="editEventLocation">Event Location *</label>
+              <label for="editEventLocation" data-i18n="eventForm.eventLocation">Event Location *</label>
               <input type="text" id="editEventLocation" maxlength="100" required />
             </div>
 
             <div class="form-group">
-              <label>events</label>
+              <label data-i18n="eventForm.events">events</label>
               <div id="editEventEventsCheckboxes" class="event-checkbox-grid">
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_patterns" /> individual patterns</label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_sparring" /> individual sparring</label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_special_technique" /> individual special technique</label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_power_test" /> individual power test</label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_patterns" /> team patterns</label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_sparring" /> team sparring</label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_special_technique" /> team special technique</label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_power_test" /> team power test</label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="pre_arranged_sparring" /> pre-arranged sparring</label>
+                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_patterns" /> <span data-i18n="eventForm.individualPatterns">individual patterns</span></label>
+                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_sparring" /> <span data-i18n="eventForm.individualSparring">individual sparring</span></label>
+                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_special_technique" /> <span data-i18n="eventForm.individualSpecialTechnique">individual special technique</span></label>
+                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_power_test" /> <span data-i18n="eventForm.individualPowerTest">individual power test</span></label>
+                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_patterns" /> <span data-i18n="eventForm.teamPatterns">team patterns</span></label>
+                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_sparring" /> <span data-i18n="eventForm.teamSparring">team sparring</span></label>
+                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_special_technique" /> <span data-i18n="eventForm.teamSpecialTechnique">team special technique</span></label>
+                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_power_test" /> <span data-i18n="eventForm.teamPowerTest">team power test</span></label>
+                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="pre_arranged_sparring" /> <span data-i18n="eventForm.preArrangedSparring">pre-arranged sparring</span></label>
               </div>
               <div class="custom-event-add-row">
-                <input type="text" id="editCustomEventInput" maxlength="40" placeholder="add custom event" />
-                <button type="button" id="editAddCustomEventBtn" class="action-btn custom-event-add-btn">add</button>
+                <input type="text" id="editCustomEventInput" maxlength="40" data-i18n-placeholder="eventForm.addCustomEvent" placeholder="add custom event" />
+                <button type="button" id="editAddCustomEventBtn" class="action-btn custom-event-add-btn" data-i18n="eventForm.add">add</button>
               </div>
             </div>
 
             <div class="form-group">
-              <label for="editEventLink">Event Link (optional)</label>
+              <label for="editEventLink" data-i18n="eventForm.eventLinkOptional">Event Link (optional)</label>
               <input type="text" id="editEventLink" maxlength="255" placeholder="https://example.com/event-info" />
             </div>
 
             <div class="form-group">
-              <label for="editEventContact">Event Contact Email (optional)</label>
+              <label for="editEventContact" data-i18n="eventForm.eventContactOptional">Event Contact Email (optional)</label>
               <input type="email" id="editEventContact" maxlength="100" placeholder="contact@example.com" />
             </div>
 
             <div class="form-group">
-              <label for="editEventPoster">Event Poster (PNG, optional)</label>
+              <label for="editEventPoster" data-i18n="eventForm.eventPosterOptional">Event Poster (PNG, optional)</label>
               <input type="file" id="editEventPoster" accept="image/png" />
               <div id="currentPosterInfo" style="margin-top:8px; color:#aaa; font-size:12px;"></div>
             </div>
@@ -320,10 +341,10 @@
             <div class="form-group">
               <label for="editEventWaiverRequired" style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
                 <input type="checkbox" id="editEventWaiverRequired" style="width:auto; margin:0;" />
-                Require waiver for registration
+                <span data-i18n="eventForm.requireWaiver">Require waiver for registration</span>
               </label>
-              <label for="editEventWaiverText">Waiver document (required if waiver is required)</label>
-              <textarea id="editEventWaiverText" rows="8" maxlength="50000" placeholder="Paste or type the waiver participants must accept before registering."></textarea>
+              <label for="editEventWaiverText" data-i18n="eventForm.waiverDocument">Waiver document (required if waiver is required)</label>
+              <textarea id="editEventWaiverText" rows="8" maxlength="50000" data-i18n-placeholder="eventForm.waiverPlaceholder" placeholder="Paste or type the waiver participants must accept before registering."></textarea>
             </div>
 
             <button type="submit" class="action-btn event-form-submit">
@@ -369,98 +390,98 @@
     <div class="large-modal-content">
       <button id="closeEventCreationBtn" class="modal-close-btn">✕</button>
       <div class="large-modal-body">
-      <h2 class="modal-title">event creation</h2>
+      <h2 class="modal-title" data-i18n="eventForm.title">event creation</h2>
 
       <form id="eventCreationForm" class="event-form">
         <div class="form-group">
-          <label for="eventNameInput">Event Name *</label>
+          <label for="eventNameInput" data-i18n="eventForm.eventName">Event Name *</label>
           <input type="text" id="eventNameInput" name="eventName" maxlength="100" required />
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label for="eventDateStartInput">Event Start Date *</label>
+            <label for="eventDateStartInput" data-i18n="eventForm.eventStartDate">Event Start Date *</label>
             <input type="date" id="eventDateStartInput" name="eventDateStart" required />
           </div>
           <div class="form-group">
-            <label for="eventDateEndInput">Event End Date *</label>
+            <label for="eventDateEndInput" data-i18n="eventForm.eventEndDate">Event End Date *</label>
             <input type="date" id="eventDateEndInput" name="eventDateEnd" required />
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label for="regOpenDateInput">Registration Open Date *</label>
+            <label for="regOpenDateInput" data-i18n="eventForm.regOpenDate">Registration Open Date *</label>
             <input type="date" id="regOpenDateInput" name="registrationOpenDate" required />
           </div>
           <div class="form-group">
-            <label for="regCloseDateInput">Registration Close Date *</label>
+            <label for="regCloseDateInput" data-i18n="eventForm.regCloseDate">Registration Close Date *</label>
             <input type="date" id="regCloseDateInput" name="registrationCloseDate" required />
           </div>
         </div>
 
         <div class="form-group">
-          <label for="eventLocationInput">Event Location *</label>
+          <label for="eventLocationInput" data-i18n="eventForm.eventLocation">Event Location *</label>
           <input type="text" id="eventLocationInput" name="eventLocation" maxlength="100" required />
         </div>
 
         <div class="form-group">
-          <label>events</label>
+          <label data-i18n="eventForm.events">events</label>
           <div id="eventEventsCheckboxes" class="event-checkbox-grid">
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_patterns" /> individual patterns</label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_sparring" /> individual sparring</label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_special_technique" /> individual special technique</label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_power_test" /> individual power test</label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_patterns" /> team patterns</label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_sparring" /> team sparring</label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_special_technique" /> team special technique</label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_power_test" /> team power test</label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="pre_arranged_sparring" /> pre-arranged sparring</label>
+            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_patterns" /> <span data-i18n="eventForm.individualPatterns">individual patterns</span></label>
+            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_sparring" /> <span data-i18n="eventForm.individualSparring">individual sparring</span></label>
+            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_special_technique" /> <span data-i18n="eventForm.individualSpecialTechnique">individual special technique</span></label>
+            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_power_test" /> <span data-i18n="eventForm.individualPowerTest">individual power test</span></label>
+            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_patterns" /> <span data-i18n="eventForm.teamPatterns">team patterns</span></label>
+            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_sparring" /> <span data-i18n="eventForm.teamSparring">team sparring</span></label>
+            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_special_technique" /> <span data-i18n="eventForm.teamSpecialTechnique">team special technique</span></label>
+            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_power_test" /> <span data-i18n="eventForm.teamPowerTest">team power test</span></label>
+            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="pre_arranged_sparring" /> <span data-i18n="eventForm.preArrangedSparring">pre-arranged sparring</span></label>
           </div>
           <div class="custom-event-add-row">
-            <input type="text" id="customEventInput" maxlength="40" placeholder="add custom event" />
-            <button type="button" id="addCustomEventBtn" class="action-btn custom-event-add-btn">add</button>
+            <input type="text" id="customEventInput" maxlength="40" data-i18n-placeholder="eventForm.addCustomEvent" placeholder="add custom event" />
+            <button type="button" id="addCustomEventBtn" class="action-btn custom-event-add-btn" data-i18n="eventForm.add">add</button>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="eventLinkInput">Event Link (optional)</label>
+          <label for="eventLinkInput" data-i18n="eventForm.eventLinkOptional">Event Link (optional)</label>
           <input type="text" id="eventLinkInput" name="eventLink" maxlength="255" placeholder="https://example.com/event-info" />
         </div>
 
         <div class="form-group">
-          <label for="eventContactInput">Event Contact Email (optional)</label>
+          <label for="eventContactInput" data-i18n="eventForm.eventContactOptional">Event Contact Email (optional)</label>
           <input type="email" id="eventContactInput" name="eventContact" maxlength="100" placeholder="contact@example.com" />
         </div>
 
         <div class="form-group">
-          <label for="eventPosterInput">Event Poster (PNG, optional)</label>
+          <label for="eventPosterInput" data-i18n="eventForm.eventPosterOptional">Event Poster (PNG, optional)</label>
           <input type="file" id="eventPosterInput" name="eventPoster" accept="image/png" />
         </div>
 
         <div class="form-group">
           <label for="eventWaiverRequiredInput" style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
             <input type="checkbox" id="eventWaiverRequiredInput" name="waiverRequired" style="width:auto; margin:0;" />
-            Require waiver for registration
+            <span data-i18n="eventForm.requireWaiver">Require waiver for registration</span>
           </label>
-          <label for="eventWaiverTextInput">Waiver document (required if waiver is required)</label>
-          <textarea id="eventWaiverTextInput" name="waiverText" rows="8" maxlength="50000" placeholder="Paste or type the waiver participants must accept before registering."></textarea>
+          <label for="eventWaiverTextInput" data-i18n="eventForm.waiverDocument">Waiver document (required if waiver is required)</label>
+          <textarea id="eventWaiverTextInput" name="waiverText" rows="8" maxlength="50000" data-i18n-placeholder="eventForm.waiverPlaceholder" placeholder="Paste or type the waiver participants must accept before registering."></textarea>
         </div>
 
-        <button type="submit" class="action-btn event-form-submit">
+        <button type="submit" class="action-btn event-form-submit" data-i18n="eventForm.submitEventRequest">
           submit event request
         </button>
       </form>
 
       <div id="eventCreationSuccess" class="modal-placeholder-message" hidden>
-        <div class="modal-success-title">
+        <div class="modal-success-title" data-i18n="eventForm.thankYouTitle">
           thank you for creating the event!
         </div>
         <div class="modal-success-text">
-          your event request has been submitted successfully.<br/>
-          it will be reviewed and become active, usually within 24-48 hours.
+          <span data-i18n="eventForm.thankYouBody">your event request has been submitted successfully.</span><br/>
+          <span data-i18n="eventForm.thankYouReview">it will be reviewed and become active, usually within 24-48 hours.</span>
         </div>
-        <button id="createAnotherEventBtn" class="action-btn" style="margin-top:24px;">
+        <button id="createAnotherEventBtn" class="action-btn" style="margin-top:24px;" data-i18n="eventForm.createAnother">
           create another event
         </button>
       </div>
@@ -514,11 +535,11 @@
 
   <div id="eventCreationConfirmOverlay" class="confirm-dialog-overlay" hidden>
     <div class="confirm-dialog-card" role="dialog" aria-labelledby="eventCreationConfirmTitle" aria-modal="true">
-      <h3 id="eventCreationConfirmTitle" class="confirm-dialog-title">confirm event submission</h3>
-      <p class="confirm-dialog-text">Submit this event for review? It will become active within 24-48 hours.</p>
+      <h3 id="eventCreationConfirmTitle" class="confirm-dialog-title" data-i18n="eventForm.confirmTitle">confirm event submission</h3>
+      <p class="confirm-dialog-text" data-i18n="eventForm.confirmBody">Submit this event for review? It will become active within 24-48 hours.</p>
       <div class="confirm-dialog-actions">
-        <button type="button" id="eventCreationConfirmCancelBtn" class="action-btn confirm-dialog-btn">cancel</button>
-        <button type="button" id="eventCreationConfirmSubmitBtn" class="action-btn confirm-dialog-btn">confirm</button>
+        <button type="button" id="eventCreationConfirmCancelBtn" class="action-btn confirm-dialog-btn" data-i18n="chrome.cancel">cancel</button>
+        <button type="button" id="eventCreationConfirmSubmitBtn" class="action-btn confirm-dialog-btn" data-i18n="chrome.confirm">confirm</button>
       </div>
     </div>
   </div>
@@ -577,8 +598,12 @@
         organizerSection.hidden = !hasPrincipleUserAccess;
       }
       var pricingBtn = document.getElementById('openPricingPaymentsBtn');
+      var paymentsSep = document.getElementById('landingPaymentsSep');
       if (pricingBtn) {
         pricingBtn.hidden = !hasPrincipleUserAccess;
+      }
+      if (paymentsSep) {
+        paymentsSep.hidden = !hasPrincipleUserAccess;
       }
 
       if (hasPrincipleUserAccess) {
@@ -619,11 +644,22 @@
         .then(function(profile) {
           if (profile && profile.clientName) {
             document.getElementById('profileClientName').textContent = profile.clientName;
-            document.getElementById('profileLabel').style.display = 'block';
           }
           if (profile && profile.username) {
             document.getElementById('loggedInUsername').textContent = profile.username;
-            document.getElementById('loggedInUser').hidden = false;
+            document.querySelector('.landing-top-ids').hidden = false;
+            document.querySelector('.landing-top-actions').hidden = false;
+          }
+          if (profile && profile.preferredLanguage && window.PMA_I18N) {
+            window.PMA_I18N.ready(function(i18n) {
+              if (i18n.getLang() === profile.preferredLanguage) {
+                i18n.applyI18n(document);
+                return;
+              }
+              window.__pmaSkipClientLangPersist = true;
+              i18n.setLang(profile.preferredLanguage);
+              window.__pmaSkipClientLangPersist = false;
+            });
           }
           return applyPrincipleUserAccess(profile);
         })
@@ -761,7 +797,7 @@
       .then(data => {
         const table = document.getElementById('grid');
         if (!data || data.error || data.length === 0) {
-          table.innerHTML = '<tr><td>No data</td></tr>';
+          table.innerHTML = '<tr><td>' + tt('landing.noData') + '</td></tr>';
           return;
         }
 
@@ -775,8 +811,12 @@
         headers.forEach(h => {
           const th = document.createElement('th');
           let label = h.substring(displayPrefix.length);
-          if (label === 'App Instance Name') label = 'App Instance';
-          th.textContent = label;
+          if (label === 'App Instance Name') {
+            th.setAttribute('data-i18n', 'landing.appInstance');
+            th.textContent = tt('landing.appInstance');
+          } else {
+            th.textContent = label;
+          }
           headerRow.appendChild(th);
         });
         table.appendChild(headerRow);
@@ -796,13 +836,19 @@
               const parts = [];
 
               const nameSpan = document.createElement('span');
-              nameSpan.textContent = appName !== 'unknown' ? appName : 'App';
+              if (appName !== 'unknown') {
+                nameSpan.textContent = appName;
+              } else {
+                nameSpan.setAttribute('data-i18n', 'landing.app');
+                nameSpan.textContent = tt('landing.app');
+              }
               parts.push(nameSpan);
 
               if (controlPanelUrl) {
                 const a = document.createElement('a');
                 a.href = controlPanelUrl;
-                a.textContent = 'Control Panel';
+                a.setAttribute('data-i18n', 'landing.controlPanel');
+                a.textContent = tt('landing.controlPanel');
                 a.target = '_blank';
                 a.rel = 'noopener noreferrer';
                 a.addEventListener('click', function() {
@@ -811,14 +857,16 @@
                 parts.push(a);
               } else {
                 const plain = document.createElement('span');
-                plain.textContent = 'Control Panel';
+                plain.setAttribute('data-i18n', 'landing.controlPanel');
+                plain.textContent = tt('landing.controlPanel');
                 parts.push(plain);
               }
 
               if (scoreboardUrl) {
                 const a = document.createElement('a');
                 a.href = scoreboardUrl;
-                a.textContent = 'Scoreboard';
+                a.setAttribute('data-i18n', 'landing.scoreboard');
+                a.textContent = tt('landing.scoreboard');
                 a.target = '_blank';
                 a.rel = 'noopener noreferrer';
                 a.addEventListener('click', function() {
@@ -827,7 +875,8 @@
                 parts.push(a);
               } else {
                 const plain = document.createElement('span');
-                plain.textContent = 'Scoreboard';
+                plain.setAttribute('data-i18n', 'landing.scoreboard');
+                plain.textContent = tt('landing.scoreboard');
                 parts.push(plain);
               }
 
@@ -841,7 +890,7 @@
                 const links = linkField.split(',').map(l => l.trim()).filter(l => l);
                 if (links.length > 0) {
                   const btn = document.createElement('button');
-                  btn.textContent = 'Show QRs';
+                  btn.textContent = tt('landing.showQrs');
                   btn.onclick = () => {
                     logInteraction('show_qr_codes', { app_instance_id: appId, app_name: appName, link_count: links.length });
                     const qrCodeDiv = document.getElementById('qrCode');
@@ -853,7 +902,7 @@
 
                       const label = document.createElement('div');
                       label.className = 'qr-label';
-                      label.textContent = `Umpire ${idx + 1}`;
+                      label.textContent = tt('landing.umpireN', { n: idx + 1 });
 
                       const qrDiv = document.createElement('div');
                       const cols = links.length > 1 ? 2 : 1;
@@ -880,7 +929,9 @@
               }
             }
             else if (label === 'Active') {
-              td.textContent = row[h] === 1 || row[h] === '1' ? 'Yes' : 'No';
+              const isActive = row[h] === 1 || row[h] === '1';
+              td.setAttribute('data-i18n', isActive ? 'chrome.yes' : 'chrome.no');
+              td.textContent = isActive ? tt('chrome.yes') : tt('chrome.no');
             }
             else {
               td.textContent = row[h];
@@ -893,11 +944,11 @@
       })
       .catch(() => {
         showAppMessage({
-          title: 'unable to load data',
+          title: tt('landing.unableLoadData'),
           message: 'Unable to load scoring systems. The database may be temporarily unavailable — please try refreshing the page.'
         });
         const table = document.getElementById('grid');
-        table.innerHTML = '<tr><td>Unable to load data</td></tr>';
+        table.innerHTML = '<tr><td>' + tt('landing.unableLoadData') + '</td></tr>';
       });
 
     // Release Notes Popup Logic
@@ -934,7 +985,18 @@
     };
 
     // Pricing Popup Logic
+    function tt(key, params) {
+      return (window.PMA_I18N && window.PMA_I18N.t) ? window.PMA_I18N.t(key, params) : key;
+    }
+
+    function pricingFileLang(lang) {
+      return (window.PMA_I18N && window.PMA_I18N.pricingFileLang)
+        ? window.PMA_I18N.pricingFileLang(lang)
+        : (lang === 'am' ? 'en' : lang);
+    }
+
     function loadPricingContent(lang) {
+      const fileLang = pricingFileLang(lang);
       const langMap = {
         'en': 'pricingEnglish',
         'es': 'pricingSpanish', 
@@ -944,10 +1006,12 @@
         'pl': 'pricingPolish',
         'nl': 'pricingDutch',
         'ms': 'pricingMalay',
-        'ru': 'pricingRussian'
+        'ru': 'pricingRussian',
+        'am': 'pricingEnglish'
       };
-      const targetDiv = document.getElementById(langMap[lang]);
-      return fetch('html/pricing/pricing_' + lang + '.html')
+      const targetDiv = document.getElementById(langMap[lang] || langMap[fileLang]);
+      if (!targetDiv) return Promise.resolve();
+      return fetch('html/pricing/pricing_' + fileLang + '.html')
         .then(res => res.text())
         .then(html => {
           // Extract only the <body> content
@@ -974,10 +1038,11 @@
         'pl': 'pricingPolish',
         'nl': 'pricingDutch',
         'ms': 'pricingMalay',
-        'ru': 'pricingRussian'
+        'ru': 'pricingRussian',
+        'am': 'pricingEnglish'
       };
-      
-      document.getElementById(langMap[lang]).style.display = '';
+      const panelId = langMap[lang] || 'pricingEnglish';
+      document.getElementById(panelId).style.display = '';
       return loadPricingContent(lang);
     }
 
@@ -985,8 +1050,8 @@
       requirePrincipleUserAccess(function() {
         logInteraction('open_pricing_payments', { description: 'Opened unified pricing/payments overlay' });
         document.getElementById('pricingOverlay').style.display = 'flex';
-        document.getElementById('pricingLanguageSelect').value = 'en';
-        switchPricingLanguage('en');
+        var lang = (window.PMA_I18N && window.PMA_I18N.getLang) ? window.PMA_I18N.getLang() : 'en';
+        switchPricingLanguage(lang);
       });
     }
 
@@ -1341,11 +1406,26 @@
       closeOverlay('pricingOverlay', 'close_pricing_overlay');
     };
 
-    document.getElementById('pricingLanguageSelect').addEventListener('change', function(evt) {
-      const lang = evt.target.value;
-      logInteraction('pricing_payments_language', { language: lang });
-      switchPricingLanguage(lang);
-    });
+    if (window.PMA_I18N) {
+      window.PMA_I18N.ready(function(i18n) {
+        i18n.bindLangSelect(document.getElementById('portalLanguageSelect'));
+        i18n.applyI18n(document);
+        i18n.onLangChange(function() {
+          i18n.applyI18n(document);
+          var pricingOverlay = document.getElementById('pricingOverlay');
+          if (pricingOverlay && pricingOverlay.style.display === 'flex') {
+            switchPricingLanguage(i18n.getLang());
+          }
+          if (window.__pmaSkipClientLangPersist) return;
+          fetch('/api/profile/language', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ language: i18n.getLang() })
+          }).catch(function() {});
+        });
+      });
+    }
 
     // Allow clicking the backdrop itself to close each modal.
     ['qrOverlay', 'releaseNotesOverlay', 'pricingOverlay', 'eventCreationOverlay', 'eventRegistrationOverlay', 'drawCreationOverlay', 'liveScheduleToolOverlay', 'umpireManagementOverlay'].forEach(function(overlayId) {

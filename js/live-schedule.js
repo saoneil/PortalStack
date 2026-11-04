@@ -194,10 +194,10 @@ function showToast(message, isError = false) {
 }
 
 function showConfirm({
-  title = 'confirm',
+  title = (window.PMA_I18N && window.PMA_I18N.t) ? window.PMA_I18N.t('chrome.confirm') : 'confirm',
   message = '',
-  confirmLabel = 'confirm',
-  cancelLabel = 'cancel',
+  confirmLabel = (window.PMA_I18N && window.PMA_I18N.t) ? window.PMA_I18N.t('chrome.confirm') : 'confirm',
+  cancelLabel = (window.PMA_I18N && window.PMA_I18N.t) ? window.PMA_I18N.t('chrome.cancel') : 'cancel',
   danger = true,
   liveWarning = false
 } = {}) {

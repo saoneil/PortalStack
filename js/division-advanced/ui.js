@@ -7,6 +7,10 @@ import {
   MOVE_ALL_OTHERS_SEPARATOR
 } from './move-targets.js';
 
+function t(key, params) {
+  return (window.PMA_I18N && window.PMA_I18N.t) ? window.PMA_I18N.t(key, params) : key;
+}
+
 let toastTimer = null;
 let divisionNameQuery = '';
 
@@ -20,14 +24,13 @@ export function showToast(message, isError = false) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 4000);
 }
 
-export function showConfirmModal({
-  title = 'confirm',
-  message = '',
-  confirmLabel = 'confirm',
-  cancelLabel = 'cancel',
-  danger = false,
-  liveWarning = false
-} = {}) {
+export function showConfirmModal(options = {}) {
+  const title = options.title || t('chrome.confirm');
+  const message = options.message || '';
+  const confirmLabel = options.confirmLabel || t('chrome.confirm');
+  const cancelLabel = options.cancelLabel || t('chrome.cancel');
+  const danger = Boolean(options.danger);
+  const liveWarning = Boolean(options.liveWarning);
   return new Promise((resolve) => {
     const overlay = document.getElementById('daConfirmModal');
     const titleEl = document.getElementById('daConfirmTitle');
@@ -43,8 +46,8 @@ export function showConfirmModal({
     messageEl.textContent = message;
     okBtn.textContent = confirmLabel;
     cancelBtn.textContent = cancelLabel;
-    okBtn.classList.toggle('confirm-dialog-btn-danger', Boolean(danger));
-    messageEl.classList.toggle('confirm-dialog-live-warning', Boolean(liveWarning));
+    okBtn.classList.toggle('confirm-dialog-btn-danger', danger);
+    messageEl.classList.toggle('confirm-dialog-live-warning', liveWarning);
     overlay.hidden = false;
 
     const cleanup = (result) => {
@@ -78,14 +81,13 @@ export function showConfirmModal({
 /**
  * Modal text prompt. Resolves to trimmed string, or null if cancelled / empty.
  */
-export function showPromptModal({
-  title = 'enter a name',
-  message = '',
-  confirmLabel = 'save',
-  cancelLabel = 'cancel',
-  placeholder = '',
-  defaultValue = ''
-} = {}) {
+export function showPromptModal(options = {}) {
+  const title = options.title || 'enter a name';
+  const message = options.message || '';
+  const confirmLabel = options.confirmLabel || t('chrome.save');
+  const cancelLabel = options.cancelLabel || t('chrome.cancel');
+  const placeholder = options.placeholder || '';
+  const defaultValue = options.defaultValue || '';
   return new Promise((resolve) => {
     const overlay = document.getElementById('daPromptModal');
     const titleEl = document.getElementById('daPromptTitle');

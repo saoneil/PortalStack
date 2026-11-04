@@ -5,34 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="/images/PMA_Score_8.png">
-  <title>Umpire Management</title>
+  <title data-i18n="umpire.title">Umpire Management</title>
   <link rel="stylesheet" href="/css/landing.css">
   <link rel="stylesheet" href="/css/division-advanced.css">
   <link rel="stylesheet" href="/css/umpire-management.css">
+  <script src="/js/i18n.js"></script>
 </head>
 <body class="umpire-mgmt-page">
   <main class="umpire-mgmt-main">
     <header class="umpire-mgmt-top">
-      <span class="umpire-mgmt-label">umpire management</span>
+      <span class="umpire-mgmt-label" data-i18n="umpire.title">umpire management</span>
       <div class="umpire-mgmt-event-row">
         <label class="umpire-mgmt-event-label" for="umpireEventSelect">
-          <select id="umpireEventSelect" class="da-select da-select-sm umpire-mgmt-select" aria-label="Select event">
-            <option value="">— choose an event —</option>
+          <select id="umpireEventSelect" class="da-select da-select-sm umpire-mgmt-select" data-i18n-aria-label="landing.selectEventAria" aria-label="Select event">
+            <option value="" data-i18n="chrome.chooseEvent">— choose an event —</option>
           </select>
         </label>
-        <button type="button" id="umpireRefreshBtn" class="umpire-mgmt-refresh" title="Refresh from database" aria-label="Refresh from database">
+        <button type="button" id="umpireRefreshBtn" class="umpire-mgmt-refresh" data-i18n-title="chrome.refreshFromDb" data-i18n-aria-label="chrome.refreshFromDb" title="Refresh from database" aria-label="Refresh from database">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path fill="currentColor" d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
           </svg>
         </button>
         <label class="umpire-mgmt-rings-count-label" for="umpireRingCountInput">
-          <span>rings</span>
-          <input type="number" id="umpireRingCountInput" class="da-select da-select-sm umpire-mgmt-ring-count" min="1" max="32" step="1" value="0" disabled aria-label="Number of rings">
+          <span data-i18n="umpire.rings">rings</span>
+          <input type="number" id="umpireRingCountInput" class="da-select da-select-sm umpire-mgmt-ring-count" min="1" max="32" step="1" value="0" disabled data-i18n-aria-label="umpire.numberOfRings" aria-label="Number of rings">
         </label>
         <label class="umpire-mgmt-layout-label" for="umpireGridLayoutSelect">
-          <select id="umpireGridLayoutSelect" class="da-select da-select-sm umpire-mgmt-layout-select" aria-label="Ring grid layout">
-            <option value="1col" selected>1 column</option>
-            <option value="1x">1 row</option>
+          <select id="umpireGridLayoutSelect" class="da-select da-select-sm umpire-mgmt-layout-select" data-i18n-aria-label="umpire.ringGridLayout" aria-label="Ring grid layout">
+            <option value="1col" selected data-i18n="umpire.oneColumn">1 column</option>
+            <option value="1x" data-i18n="umpire.oneRow">1 row</option>
             <option value="2x2">2x2</option>
             <option value="2x3">2x3</option>
             <option value="2x4">2x4</option>
@@ -41,13 +42,13 @@
           </select>
         </label>
         <button type="button" id="umpireOverlayScheduleBtn" class="umpire-mgmt-overlay-btn" aria-pressed="false">
-          <span>overlay</span>
-          <span>divisions</span>
+          <span data-i18n="umpire.overlay">overlay</span>
+          <span data-i18n="umpire.divisions">divisions</span>
         </button>
         <label class="umpire-mgmt-filter-label" for="umpireFilterRank">
-          <select id="umpireFilterRank" class="da-select da-select-sm umpire-mgmt-filter-select" aria-label="Filter by rank">
-            <option value="">rank</option>
-            <option value="color_belt">color belt</option>
+          <select id="umpireFilterRank" class="da-select da-select-sm umpire-mgmt-filter-select" data-i18n-aria-label="umpire.filterByRank" aria-label="Filter by rank">
+            <option value="" data-i18n="umpire.rank">rank</option>
+            <option value="color_belt" data-i18n="umpire.colorBelt">color belt</option>
             <option value="1st_dan">1st dan</option>
             <option value="2nd_dan">2nd dan</option>
             <option value="3rd_dan">3rd dan</option>
@@ -142,5 +143,13 @@
   </div>
 
   <script type="module" src="/js/umpire-management.js"></script>
+  <script>
+    if (window.PMA_I18N) {
+      window.PMA_I18N.ready(function (i18n) {
+        i18n.applyI18n(document);
+        i18n.onLangChange(function () { i18n.applyI18n(document); });
+      });
+    }
+  </script>
 </body>
 </html>

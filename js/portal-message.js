@@ -4,9 +4,10 @@
  */
 function showPortalMessage(options) {
   var opts = options || {};
-  var title = opts.title || 'notice';
+  var t = (window.PMA_I18N && window.PMA_I18N.t) ? window.PMA_I18N.t : function (k) { return k; };
+  var title = opts.title || t('chrome.notice');
   var message = opts.message || '';
-  var okLabel = opts.okLabel || 'ok';
+  var okLabel = opts.okLabel || t('chrome.ok');
 
   return new Promise(function (resolve) {
     var overlay = document.getElementById('portalMessageOverlay');

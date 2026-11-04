@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="/images/PMA_Score_8.png">
-  <title>Live Event Schedule</title>
+  <title data-i18n="liveSchedule.title">Live Event Schedule</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/landing.css">
   <link rel="stylesheet" href="/css/division-advanced.css">
   <link rel="stylesheet" href="/css/live-schedule.css">
+  <script src="/js/i18n.js"></script>
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
@@ -24,14 +25,14 @@
   <main class="live-schedule-main">
     <header class="live-schedule-top">
       <div class="live-schedule-heading">
-        <span class="live-schedule-label">live event schedule</span>
+        <span class="live-schedule-label" data-i18n="liveSchedule.title">live event schedule</span>
         <div class="live-event-select-row" id="liveEventSelectRow" hidden>
           <label class="live-inline-label live-event-select-label" id="liveEventSelectWrap" for="liveScheduleSelect">
-            <select id="liveScheduleSelect" class="da-select da-select-sm live-select-event" aria-label="Select saved schedule">
-              <option value="">— choose a schedule —</option>
+            <select id="liveScheduleSelect" class="da-select da-select-sm live-select-event" data-i18n-aria-label="liveSchedule.selectSavedSchedule" aria-label="Select saved schedule">
+              <option value="" data-i18n="liveSchedule.chooseSchedule">— choose a schedule —</option>
             </select>
           </label>
-          <button type="button" id="liveScheduleRefreshBtn" class="live-schedule-refresh" title="Refresh from database" aria-label="Refresh from database">
+          <button type="button" id="liveScheduleRefreshBtn" class="live-schedule-refresh" data-i18n-title="chrome.refreshFromDb" data-i18n-aria-label="chrome.refreshFromDb" title="Refresh from database" aria-label="Refresh from database">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path fill="currentColor" d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
             </svg>
@@ -44,7 +45,7 @@
 
     <div id="liveContextMenu" class="live-context-menu" hidden>
       <div class="live-context-menu-group">
-        <span class="live-context-menu-label">Lengthen</span>
+        <span class="live-context-menu-label" data-i18n="liveSchedule.lengthen">Lengthen</span>
         <button type="button" data-action="longer" data-slots="1">+5 min</button>
         <button type="button" data-action="longer" data-slots="3">+15 min</button>
         <button type="button" data-action="longer" data-slots="6">+30 min</button>
@@ -52,7 +53,7 @@
         <button type="button" data-action="longer" data-slots="12">+1 hour</button>
       </div>
       <div class="live-context-menu-group">
-        <span class="live-context-menu-label">Shorten</span>
+        <span class="live-context-menu-label" data-i18n="liveSchedule.shorten">Shorten</span>
         <button type="button" data-action="shorter" data-slots="1">−5 min</button>
         <button type="button" data-action="shorter" data-slots="3">−15 min</button>
         <button type="button" data-action="shorter" data-slots="6">−30 min</button>
@@ -233,5 +234,13 @@
   </div>
 
   <script type="module" src="/js/live-schedule.js"></script>
+  <script>
+    if (window.PMA_I18N) {
+      window.PMA_I18N.ready(function (i18n) {
+        i18n.applyI18n(document);
+        i18n.onLangChange(function () { i18n.applyI18n(document); });
+      });
+    }
+  </script>
 </body>
 </html>

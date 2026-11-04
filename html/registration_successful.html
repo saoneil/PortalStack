@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" type="image/png" href="/images/PMA_Score_8.png">
-  <title>registration successful</title>
+  <title data-i18n="registrationSuccess.title">registration successful</title>
+  <script src="/js/i18n.js"></script>
   <style>
     *, ::after, ::before {
       box-sizing: border-box;
@@ -51,7 +52,10 @@
 </head>
 <body>
   <div class="center-wrapper">
-    <p>registration successful. <a id="loginLink" href="/" class="login-link">Login here</a></p>
+    <p>
+      <span data-i18n="registrationSuccess.body">your account was created. you can now log in.</span>
+      <a id="loginLink" href="/" class="login-link" data-i18n="registrationSuccess.goLogin">go to login</a>
+    </p>
   </div>
 
   <script>
@@ -69,6 +73,13 @@
     document.getElementById('loginLink').addEventListener('click', function() {
       logInteraction('navigate_login_after_registration', { description: 'User clicked Login here after registration' });
     });
+
+    if (window.PMA_I18N) {
+      window.PMA_I18N.ready(function (i18n) {
+        i18n.applyI18n(document);
+        i18n.onLangChange(function () { i18n.applyI18n(document); });
+      });
+    }
   </script>
 </body>
 </html>
