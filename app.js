@@ -1384,7 +1384,7 @@ app.post('/api/registration/submit', registrationSubmitLimiter, (req, res) => {
       eventFlags[field] = toTinyIntFlag(body[field]);
     });
     // Team division events are registered via the team role only.
-    ['teamPatterns', 'teamSparring', 'teamSpecialTechnique', 'teamPowerTest']
+    ['teamPatterns', 'teamSparring', 'teamSpecialTechnique', 'teamPowerTest', 'preArrangedSparring']
       .forEach((field) => { eventFlags[field] = 0; });
 
     const parsedOtherEvents = parseOtherEventsValue(body.otherEvents);
@@ -1432,7 +1432,7 @@ app.post('/api/registration/submit', registrationSubmitLimiter, (req, res) => {
     ATHLETE_EVENT_FIELDS.forEach((field) => {
       eventFlags[field] = toTinyIntFlag(body[field]);
     });
-    ['individualPatterns', 'individualSparring', 'individualSpecialTechnique', 'individualPowerTest', 'preArrangedSparring']
+    ['individualPatterns', 'individualSparring', 'individualSpecialTechnique', 'individualPowerTest']
       .forEach((field) => { eventFlags[field] = 0; });
 
     const parsedTeamOtherEvents = parseOtherEventsValue(body.otherEvents);
@@ -1441,7 +1441,7 @@ app.post('/api/registration/submit', registrationSubmitLimiter, (req, res) => {
     }
     otherEvents = parsedTeamOtherEvents || null;
 
-    const hasSelectedTeamEvent = ['teamPatterns', 'teamSparring', 'teamSpecialTechnique', 'teamPowerTest']
+    const hasSelectedTeamEvent = ['teamPatterns', 'teamSparring', 'teamSpecialTechnique', 'teamPowerTest', 'preArrangedSparring']
       .some((field) => eventFlags[field] === 1) || !!otherEvents;
     if (!hasSelectedTeamEvent) {
       return res.status(400).json({ error: 'Please select at least one event.' });

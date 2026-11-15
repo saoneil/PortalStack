@@ -55,7 +55,8 @@ function getActiveEventsGrid() {
 }
 
 function isTeamEventKey(key) {
-  return String(key || '').indexOf('team') !== -1;
+  var normalized = String(key || '').toLowerCase();
+  return normalized.indexOf('team') !== -1 || normalized === 'pre_arranged_sparring';
 }
 
 function syncAthleteTeamEventHint() {
@@ -89,7 +90,7 @@ function syncAthleteTeamEventHint() {
   host.innerHTML = labels.map(function(label) {
     return '<div class="athlete-team-event-faint">' + label + '</div>';
   }).join('') +
-    '<p class="athlete-team-event-note">to register for these, complete a separate registration with the “team” role</p>';
+    '<p class="athlete-team-event-note">to register for team events, complete a separate registration with the “team” role</p>';
 }
 
 function parseTeamMemberLastNames(raw) {
@@ -975,7 +976,7 @@ function collectRegistrationPayload() {
     payload.ageRange = scrubFieldValue(teamAgeRangeSelect && teamAgeRangeSelect.value);
     payload.rankBand = scrubFieldValue(teamRankSelect && teamRankSelect.value);
     EVENT_CHECKBOX_FIELDS.forEach(function(field) {
-      payload[field.name] = getCheckboxValue(field.name);
+      payload[field.name] = isTeamEventKey(field.key) ? getCheckboxValue(field.name) : false;
     });
     payload.otherEvents = getSelectedOtherEventKeys().join(':');
   } else if (isStaffRole()) {
