@@ -68,28 +68,43 @@ function syncAthleteTeamEventHint() {
     standardKeys[field.key] = true;
   });
 
-  var labels = EVENT_CHECKBOX_FIELDS
+  var items = EVENT_CHECKBOX_FIELDS
     .filter(function(field) {
       return isTeamEventKey(field.key) && allowed.indexOf(field.key) !== -1;
     })
-    .map(function(field) { return eventFieldLabel(field); });
+    .map(function(field) {
+      return {
+        label: eventFieldLabel(field),
+        i18nKey: field.i18nKey || ''
+      };
+    });
 
   // Custom event types that include "team" (e.g. test_team_event_2) also belong here.
   allowed.forEach(function(key) {
     if (standardKeys[key] || !isTeamEventKey(key)) return;
-    labels.push(String(key).replace(/_/g, ' '));
+    items.push({
+      label: String(key).replace(/_/g, ' '),
+      i18nKey: ''
+    });
   });
 
-  if (!labels.length) {
+  if (!items.length) {
     host.hidden = true;
     host.innerHTML = '';
     return;
   }
 
   host.hidden = false;
-  host.innerHTML = labels.map(function(label) {
-    return '<div class="athlete-team-event-faint">' + label + '</div>';
-  }).join('') +
+  host.innerHTML = '<div class="checkbox-grid">' +
+    items.map(function(item) {
+      var spanAttrs = item.i18nKey
+        ? ' data-i18n="' + item.i18nKey + '"'
+        : '';
+      return '<label class="checkbox-item athlete-team-event-disabled">' +
+        '<input type="checkbox" disabled tabindex="-1" aria-disabled="true" />' +
+        ' <span' + spanAttrs + '>' + item.label + '</span></label>';
+    }).join('') +
+    '</div>' +
     '<p class="athlete-team-event-note">to register for team events, complete a separate registration with the “team” role</p>';
 }
 
