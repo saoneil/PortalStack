@@ -195,6 +195,16 @@ body {
   min-width: 0;
 }
 
+.landing-action-home .landing-action-icon,
+.landing-action-logout .landing-action-icon {
+  position: relative;
+  top: 0.08em;
+}
+
+.landing-action-logout .landing-action-icon {
+  top: 0.14em;
+}
+
 .landing-action-icon {
   margin: 0;
   padding: 0;
