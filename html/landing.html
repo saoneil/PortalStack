@@ -1859,7 +1859,7 @@
       'rank',
       'gender',
       'weight_kg',
-      'height_kg',
+      'height_cm',
       'team_name_or_country',
       'umpire_preferred_role',
       'umpire_class',
@@ -2081,7 +2081,7 @@
       } else if (field === 'contact_email') {
         input.type = 'email';
         input.value = value == null ? '' : String(value);
-      } else if (field === 'weight_kg' || field === 'height_kg') {
+      } else if (field === 'weight_kg' || field === 'height_cm') {
         input.type = 'number';
         input.step = 'any';
         input.value = value == null || value === '' ? '' : String(value);
@@ -2098,6 +2098,14 @@
         row.dataset.regId = String(reg.id);
       }
 
+      const actionCell = document.createElement('td');
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
+      deleteBtn.className = 'action-btn reg-delete-btn';
+      deleteBtn.textContent = 'delete';
+      actionCell.appendChild(deleteBtn);
+      row.appendChild(actionCell);
+
       REG_DISPLAY_FIELDS.forEach(function(field) {
         const cell = document.createElement('td');
         if (isRegistrationFlag(field)) {
@@ -2107,13 +2115,6 @@
         row.appendChild(cell);
       });
 
-      const actionCell = document.createElement('td');
-      const deleteBtn = document.createElement('button');
-      deleteBtn.type = 'button';
-      deleteBtn.className = 'action-btn reg-delete-btn';
-      deleteBtn.textContent = 'delete';
-      actionCell.appendChild(deleteBtn);
-      row.appendChild(actionCell);
       return row;
     }
 
@@ -2131,6 +2132,9 @@
 
       const thead = document.createElement('thead');
       const headerRow = document.createElement('tr');
+      const actionHeader = document.createElement('th');
+      actionHeader.textContent = '';
+      headerRow.appendChild(actionHeader);
       REG_DISPLAY_FIELDS.forEach(function(field) {
         const th = document.createElement('th');
         if (isRegistrationFlag(field)) {
@@ -2139,9 +2143,6 @@
         th.textContent = field.replace(/_/g, ' ');
         headerRow.appendChild(th);
       });
-      const actionHeader = document.createElement('th');
-      actionHeader.textContent = '';
-      headerRow.appendChild(actionHeader);
       thead.appendChild(headerRow);
 
       const tbody = document.createElement('tbody');

@@ -689,6 +689,7 @@ function resetDobField() {
   dobParts.month = '';
   dobParts.day = '';
   dobActiveSegment = 'year';
+  hideDobHint();
   // Keep both mirrors blank when resetting
   [entryForm.dob, document.getElementById('reg-staff-dob')].forEach(function(input) {
     if (input) input.value = dobDisplayValue();
@@ -735,6 +736,46 @@ function dobMoveSegment(direction) {
   syncDobInput();
 }
 
+function getActiveDobHint() {
+  if (isStaffRole()) return document.getElementById('staffDobHint');
+  return document.getElementById('dobHint');
+}
+
+function showDobHint(message) {
+  var hint = getActiveDobHint();
+  if (!hint) return;
+  hint.textContent = message;
+  hint.hidden = false;
+}
+
+function hideDobHint() {
+  ['dobHint', 'staffDobHint'].forEach(function(id) {
+    var hint = document.getElementById(id);
+    if (hint) {
+      hint.hidden = true;
+      hint.textContent = '';
+    }
+  });
+}
+
+function dobWarnOutOfRange() {
+  if (dobParts.month) {
+    var month = parseInt(dobParts.month, 10);
+    if (month > 12) {
+      showDobHint('month must be 1–12 (yyyy/mm/dd)');
+      return 'month';
+    }
+  }
+  if (dobParts.day) {
+    var day = parseInt(dobParts.day, 10);
+    if (day > 31) {
+      showDobHint('day must be 1–31');
+      return 'day';
+    }
+  }
+  return '';
+}
+
 function dobApplyDigit(digit) {
   var segment = dobActiveSegment;
   var maxLen = dobSegmentLength(segment);
@@ -749,6 +790,12 @@ function dobApplyDigit(digit) {
     return;
   }
   dobParts[segment] += digit;
+  var badSegment = dobWarnOutOfRange();
+  if (badSegment) {
+    dobParts[badSegment] = dobParts[badSegment].slice(0, -1);
+    syncDobInput();
+    return;
+  }
   if (dobParts[segment].length >= maxLen) {
     if (segment === 'year') dobActiveSegment = 'month';
     else if (segment === 'month') dobActiveSegment = 'day';
@@ -777,6 +824,7 @@ function initDobField() {
   function bindDobInput(input) {
     if (!input) return;
     input.addEventListener('focus', syncDobInput);
+    input.addEventListener('blur', hideDobHint);
     input.addEventListener('click', function() {
       dobActiveSegment = dobSegmentFromCursor(input.selectionStart || 0);
       syncDobInput();
@@ -818,6 +866,14 @@ function initDobField() {
       dobParts.year = match[1];
       dobParts.month = match[2];
       dobParts.day = match[3];
+      var badSegment = dobWarnOutOfRange();
+      if (badSegment) {
+        dobParts[badSegment] = '';
+        dobActiveSegment = badSegment;
+        syncDobInput();
+        return;
+      }
+      hideDobHint();
       dobActiveSegment = 'day';
       syncDobInput();
     });
@@ -949,7 +1005,7 @@ function collectRegistrationPayload() {
     rank: '',
     gender: '',
     weightKg: '',
-    heightKg: '',
+    heightCm: '',
     teamNameOrCountry: '',
     individualPatterns: false,
     individualSparring: false,
@@ -971,7 +1027,7 @@ function collectRegistrationPayload() {
     payload.rank = scrubFieldValue(entryForm.rank.value);
     payload.gender = scrubFieldValue(entryForm.gender.value);
     payload.weightKg = scrubFieldValue(entryForm.weightKg.value);
-    payload.heightKg = scrubFieldValue(entryForm.heightKg.value);
+    payload.heightCm = scrubFieldValue(entryForm.heightCm.value);
     payload.teamNameOrCountry = scrubFieldValue(entryForm.teamNameOrCountry.value);
     EVENT_CHECKBOX_FIELDS.forEach(function(field) {
       payload[field.name] = isTeamEventKey(field.key) ? false : getCheckboxValue(field.name);
@@ -987,7 +1043,7 @@ function collectRegistrationPayload() {
     payload.dob = dobFromAgeYears(TEAM_AGE_YEARS[teamAgeRangeSelect && teamAgeRangeSelect.value]);
     payload.teamNameOrCountry = payload.firstName;
     payload.weightKg = '';
-    payload.heightKg = '';
+    payload.heightCm = '';
     payload.ageRange = scrubFieldValue(teamAgeRangeSelect && teamAgeRangeSelect.value);
     payload.rankBand = scrubFieldValue(teamRankSelect && teamRankSelect.value);
     EVENT_CHECKBOX_FIELDS.forEach(function(field) {
@@ -1043,7 +1099,7 @@ function validateRegistration() {
     if (!entryForm.rank.value) return 'please select your rank.';
     if (!entryForm.gender.value) return 'please select your gender.';
     if (!scrubFieldValue(entryForm.weightKg.value)) return 'please enter your weight.';
-    if (!scrubFieldValue(entryForm.heightKg.value)) return 'please enter your height.';
+    if (!scrubFieldValue(entryForm.heightCm.value)) return 'please enter your height.';
     if (!scrubFieldValue(entryForm.teamNameOrCountry.value)) return 'please enter your team name or country.';
     if (getSelectedEventLabels().length === 0) return 'please select at least one event.';
     return '';
@@ -1150,7 +1206,7 @@ function buildConfirmSummary(payload) {
     lines.push('rank: ' + payload.rank);
     lines.push('gender: ' + payload.gender);
     lines.push('weight: ' + payload.weightKg + ' kg');
-    lines.push('height: ' + payload.heightKg + ' cm');
+    lines.push('height: ' + payload.heightCm + ' cm');
     lines.push('team/country: ' + payload.teamNameOrCountry);
     lines.push('events: ' + getSelectedEventLabels().join(', '));
   } else if (payload.role === 'team') {

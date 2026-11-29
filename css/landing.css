@@ -1405,6 +1405,16 @@ table button:hover {
   padding: 4px 10px;
   font-size: 13px;
   white-space: nowrap;
+  background: rgba(140, 40, 40, 0.95);
+  border-color: rgba(255, 100, 100, 0.55);
+  color: #ffb4b4;
+  box-shadow: 0 0 12px rgba(255, 80, 80, 0.25);
+}
+
+.reg-table .reg-delete-btn:hover {
+  background: rgba(170, 45, 45, 0.98);
+  color: #fff;
+  box-shadow: 0 0 16px rgba(255, 80, 80, 0.35);
 }
 
 /* Tab styling */

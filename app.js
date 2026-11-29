@@ -323,7 +323,7 @@ function ensureRegistrationUmpireColumns() {
          FROM information_schema.COLUMNS
          WHERE TABLE_SCHEMA = DATABASE()
            AND TABLE_NAME = 'registration'
-           AND COLUMN_NAME IN ('umpire_preferred_role', 'umpire_class')`
+           AND COLUMN_NAME IN ('umpire_preferred_role', 'umpire_class', 'height_kg', 'height_cm')`
       );
       const existing = new Set((columns || []).map((row) => String(row.name)));
       if (!existing.has('umpire_preferred_role')) {
@@ -334,6 +334,11 @@ function ensureRegistrationUmpireColumns() {
       if (!existing.has('umpire_class')) {
         await queryAsync(
           'ALTER TABLE registration ADD COLUMN umpire_class VARCHAR(16) NULL'
+        );
+      }
+      if (existing.has('height_kg') && !existing.has('height_cm')) {
+        await queryAsync(
+          'ALTER TABLE registration CHANGE COLUMN height_kg height_cm DECIMAL(10,2) NULL'
         );
       }
     })().catch((err) => {
@@ -1336,7 +1341,7 @@ app.post('/api/registration/submit', registrationSubmitLimiter, (req, res) => {
   let rank = null;
   let gender = null;
   let weightKg = null;
-  let heightKg = null;
+  let heightCm = null;
   let teamNameOrCountry = null;
   let umpirePreferredRole = null;
   let umpireClass = null;
@@ -1370,8 +1375,8 @@ app.post('/api/registration/submit', registrationSubmitLimiter, (req, res) => {
     gender = gender.toUpperCase();
 
     weightKg = toNullableDecimal(body.weightKg);
-    heightKg = toNullableDecimal(body.heightKg);
-    if (weightKg == null || heightKg == null) {
+    heightCm = toNullableDecimal(body.heightCm);
+    if (weightKg == null || heightCm == null) {
       return res.status(400).json({ error: 'Weight and height are required.' });
     }
 
@@ -1427,7 +1432,7 @@ app.post('/api/registration/submit', registrationSubmitLimiter, (req, res) => {
 
     teamNameOrCountry = firstName;
     weightKg = null;
-    heightKg = null;
+    heightCm = null;
 
     ATHLETE_EVENT_FIELDS.forEach((field) => {
       eventFlags[field] = toTinyIntFlag(body[field]);
@@ -1528,7 +1533,7 @@ app.post('/api/registration/submit', registrationSubmitLimiter, (req, res) => {
       // Teams compete — store as athlete so they are included in competition tooling
       const storedRole = isTeam ? 'athlete' : roleKey;
 
-      const sql = 'INSERT INTO registration (event_id, active, role, contact_email, first_name, last_name, dob, `rank`, gender, weight_kg, height_kg, team_name_or_country, individual_patterns, individual_sparring, individual_special_technique, individual_power_test, team_patterns, team_sparring, team_special_technique, team_power_test, pre_arranged_sparring, other_events, waiver_accepted, waiver_accepted_at, umpire_preferred_role, umpire_class) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+      const sql = 'INSERT INTO registration (event_id, active, role, contact_email, first_name, last_name, dob, `rank`, gender, weight_kg, height_cm, team_name_or_country, individual_patterns, individual_sparring, individual_special_technique, individual_power_test, team_patterns, team_sparring, team_special_technique, team_power_test, pre_arranged_sparring, other_events, waiver_accepted, waiver_accepted_at, umpire_preferred_role, umpire_class) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
 
       const params = [
         eventId,
@@ -1541,7 +1546,7 @@ app.post('/api/registration/submit', registrationSubmitLimiter, (req, res) => {
         rank,
         gender,
         weightKg,
-        heightKg,
+        heightCm,
         teamNameOrCountry,
         eventFlags.individualPatterns,
         eventFlags.individualSparring,
@@ -1829,7 +1834,7 @@ function parseOrganizerRegistrationBody(body) {
     rank: toNullableString(pickRegistrationField(source, 'rank'), 8),
     gender,
     weightKg: toNullableDecimal(pickRegistrationField(source, 'weight_kg', 'weightKg')),
-    heightKg: toNullableDecimal(pickRegistrationField(source, 'height_kg', 'heightKg')),
+    heightCm: toNullableDecimal(pickRegistrationField(source, 'height_cm', 'heightCm')),
     teamNameOrCountry: toNullableString(
       pickRegistrationField(source, 'team_name_or_country', 'teamNameOrCountry'),
       100
@@ -1853,7 +1858,7 @@ function organizerRegistrationWriteParams(parsed) {
     parsed.rank,
     parsed.gender,
     parsed.weightKg,
-    parsed.heightKg,
+    parsed.heightCm,
     parsed.teamNameOrCountry,
     parsed.eventFlags.individual_patterns,
     parsed.eventFlags.individual_sparring,
@@ -1904,7 +1909,7 @@ app.get('/api/client-events/:eventId/registrations', requireLogin, (req, res) =>
       return res.status(403).json({ error: 'You do not have permission to view registrations for this event.' });
     }
 
-    const sql = 'SELECT id, role, contact_email, first_name, last_name, dob, `rank`, gender, weight_kg, height_kg, team_name_or_country, individual_patterns, individual_sparring, individual_special_technique, individual_power_test, team_patterns, team_sparring, team_special_technique, team_power_test, pre_arranged_sparring, other_events, waiver_accepted, waiver_accepted_at, umpire_preferred_role, umpire_class FROM registration WHERE event_id = ?';
+    const sql = 'SELECT id, role, contact_email, first_name, last_name, dob, `rank`, gender, weight_kg, height_cm, team_name_or_country, individual_patterns, individual_sparring, individual_special_technique, individual_power_test, team_patterns, team_sparring, team_special_technique, team_power_test, pre_arranged_sparring, other_events, waiver_accepted, waiver_accepted_at, umpire_preferred_role, umpire_class FROM registration WHERE event_id = ?';
 
     ensureRegistrationUmpireColumns().then(() => {
       db.query(sql, [eventId], (queryErr, results) => {
@@ -1939,7 +1944,7 @@ app.post('/api/client-events/:eventId/registrations', requireLogin, (req, res) =
       return res.status(403).json({ error: 'You do not have permission to add registrations for this event.' });
     }
 
-    const sql = 'INSERT INTO registration (event_id, active, role, contact_email, first_name, last_name, dob, `rank`, gender, weight_kg, height_kg, team_name_or_country, individual_patterns, individual_sparring, individual_special_technique, individual_power_test, team_patterns, team_sparring, team_special_technique, team_power_test, pre_arranged_sparring, other_events, waiver_accepted, waiver_accepted_at, umpire_preferred_role, umpire_class) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+    const sql = 'INSERT INTO registration (event_id, active, role, contact_email, first_name, last_name, dob, `rank`, gender, weight_kg, height_cm, team_name_or_country, individual_patterns, individual_sparring, individual_special_technique, individual_power_test, team_patterns, team_sparring, team_special_technique, team_power_test, pre_arranged_sparring, other_events, waiver_accepted, waiver_accepted_at, umpire_preferred_role, umpire_class) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
     const params = [eventId, '1'].concat(organizerRegistrationWriteParams(parsed));
 
     ensureRegistrationUmpireColumns().then(() => {
@@ -1991,7 +1996,7 @@ app.put('/api/client-events/:eventId/registrations/:registrationId', requireLogi
       return res.status(403).json({ error: 'You do not have permission to update registrations for this event.' });
     }
 
-    const sql = 'UPDATE registration SET role = ?, contact_email = ?, first_name = ?, last_name = ?, dob = ?, `rank` = ?, gender = ?, weight_kg = ?, height_kg = ?, team_name_or_country = ?, individual_patterns = ?, individual_sparring = ?, individual_special_technique = ?, individual_power_test = ?, team_patterns = ?, team_sparring = ?, team_special_technique = ?, team_power_test = ?, pre_arranged_sparring = ?, other_events = ?, waiver_accepted = ?, waiver_accepted_at = ?, umpire_preferred_role = ?, umpire_class = ? WHERE id = ? AND event_id = ?';
+    const sql = 'UPDATE registration SET role = ?, contact_email = ?, first_name = ?, last_name = ?, dob = ?, `rank` = ?, gender = ?, weight_kg = ?, height_cm = ?, team_name_or_country = ?, individual_patterns = ?, individual_sparring = ?, individual_special_technique = ?, individual_power_test = ?, team_patterns = ?, team_sparring = ?, team_special_technique = ?, team_power_test = ?, pre_arranged_sparring = ?, other_events = ?, waiver_accepted = ?, waiver_accepted_at = ?, umpire_preferred_role = ?, umpire_class = ? WHERE id = ? AND event_id = ?';
     const params = organizerRegistrationWriteParams(parsed).concat([registrationId, eventId]);
 
     ensureRegistrationUmpireColumns().then(() => {

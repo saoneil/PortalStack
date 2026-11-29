@@ -87,6 +87,7 @@
             </div>
 
             <div class="block-cube dob-field-block full-width">
+              <div class="field-hint-popup" id="dobHint" role="tooltip" hidden></div>
               <div id="dobDisplay" class="dob-display" aria-hidden="true"></div>
               <input id="reg-dob" class="dob-input" type="text" name="dob" inputmode="numeric" autocomplete="bday" aria-label="date of birth" spellcheck="false" />
               <div class="bg-top"><div class="bg-inner"></div></div>
@@ -145,7 +146,7 @@
 
             <div class="block-cube field-with-hint">
               <div class="field-hint-popup" id="heightHint" role="tooltip" hidden>please ensure you enter a value in cm</div>
-              <input id="reg-height" type="number" name="heightKg" min="0" step="0.01" placeholder="height (cm)" aria-label="height (cm)" />
+              <input id="reg-height" type="number" name="heightCm" min="0" step="0.01" placeholder="height (cm)" aria-label="height (cm)" />
               <div class="bg-top"><div class="bg-inner"></div></div>
               <div class="bg-right"><div class="bg-inner"></div></div>
               <div class="bg"><div class="bg-inner"></div></div>
@@ -268,6 +269,7 @@
             </div>
 
             <div class="block-cube dob-field-block full-width">
+              <div class="field-hint-popup" id="staffDobHint" role="tooltip" hidden></div>
               <div id="staffDobDisplay" class="dob-display" aria-hidden="true"></div>
               <input id="reg-staff-dob" class="dob-input" type="text" name="staffDob" inputmode="numeric" autocomplete="bday" aria-label="date of birth" spellcheck="false" />
               <div class="bg-top"><div class="bg-inner"></div></div>
