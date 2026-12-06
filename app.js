@@ -454,7 +454,18 @@ function parseOtherEventsValue(value) {
   return joined;
 }
 
-function parseTeamMemberLastNames(raw) {
+function teamMemberMinCountFromFlags(eventFlags) {
+  const flags = eventFlags || {};
+  const hasClassicTeamEvent = ['teamPatterns', 'teamSparring', 'teamSpecialTechnique', 'teamPowerTest']
+    .some((field) => Number(flags[field]) === 1);
+  // Pre-arranged sparring allows 2 athletes; classic team events still need 3–5.
+  return hasClassicTeamEvent ? 3 : 2;
+}
+
+function parseTeamMemberLastNames(raw, minCount = 3) {
+  const min = Number.isFinite(Number(minCount)) && Number(minCount) >= 1
+    ? Number(minCount)
+    : 3;
   const cleaned = String(raw || '')
     .trim()
     .replace(/^\(+/, '')
@@ -464,8 +475,8 @@ function parseTeamMemberLastNames(raw) {
     .split(/[,;]+/)
     .map((part) => part.trim())
     .filter(Boolean);
-  if (names.length < 3 || names.length > 5) {
-    return { error: 'Enter 3 to 5 team member last names, separated by commas.' };
+  if (names.length < min || names.length > 5) {
+    return { error: `Enter ${min} to 5 team member last names, separated by commas.` };
   }
   const formatted = `(${names.join(', ')})`;
   if (formatted.length > 100) {
@@ -1423,13 +1434,6 @@ app.post('/api/registration/submit', registrationSubmitLimiter, (req, res) => {
     else if (rankBand === 'dan') rank = '1st dan';
     else rank = toNullableString(body.rank, 8);
 
-    const membersParsed = parseTeamMemberLastNames(lastName);
-    if (membersParsed.error) {
-      return res.status(400).json({ error: membersParsed.error });
-    }
-    // first_name = team name; last_name = "(member, member, ...)"
-    lastName = membersParsed.value;
-
     teamNameOrCountry = firstName;
     weightKg = null;
     heightCm = null;
@@ -1451,6 +1455,16 @@ app.post('/api/registration/submit', registrationSubmitLimiter, (req, res) => {
     if (!hasSelectedTeamEvent) {
       return res.status(400).json({ error: 'Please select at least one event.' });
     }
+
+    const membersParsed = parseTeamMemberLastNames(
+      lastName,
+      teamMemberMinCountFromFlags(eventFlags)
+    );
+    if (membersParsed.error) {
+      return res.status(400).json({ error: membersParsed.error });
+    }
+    // first_name = team name; last_name = "(member, member, ...)"
+    lastName = membersParsed.value;
   } else if (roleKey === 'coach' || roleKey === 'umpire') {
     dob = toNullableDate(body.dob);
     if (!dob) {
