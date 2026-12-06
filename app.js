@@ -1423,16 +1423,17 @@ app.post('/api/registration/submit', registrationSubmitLimiter, (req, res) => {
 
     const ageRange = String(body.ageRange || '').trim().toLowerCase();
     const ageYears = { 'pre-junior': 13, junior: 16, adult: 25 }[ageRange];
-    if (ageYears) {
-      dob = yearsAgoDate(ageYears);
-    } else {
-      dob = toNullableDate(body.dob);
+    if (!ageYears) {
+      return res.status(400).json({ error: 'Age range is required (pre-junior, junior, or adult).' });
     }
+    dob = yearsAgoDate(ageYears);
 
     const rankBand = String(body.rankBand || '').trim().toLowerCase();
     if (rankBand === 'gup') rank = '1st gup';
     else if (rankBand === 'dan') rank = '1st dan';
-    else rank = toNullableString(body.rank, 8);
+    else {
+      return res.status(400).json({ error: 'Rank is required (gup or dan).' });
+    }
 
     teamNameOrCountry = firstName;
     weightKg = null;

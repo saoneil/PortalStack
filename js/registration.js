@@ -1151,6 +1151,8 @@ function validateRegistration() {
       teamMemberMinCount()
     );
     if (membersCheck.error) return membersCheck.error;
+    if (!teamAgeRangeSelect || !teamAgeRangeSelect.value) return 'please select the age range.';
+    if (!teamRankSelect || !teamRankSelect.value) return 'please select gup or dan.';
     if (!teamGenderSelect || !teamGenderSelect.value) return 'please select the gender of the group.';
     if (getSelectedEventLabels().length === 0) return 'please select at least one event.';
     return '';
