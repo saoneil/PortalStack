@@ -6,7 +6,7 @@ const en = {
   chrome: {
     home: 'home',
     logout: 'logout',
-    client: 'Client',
+    client: 'client',
     user: 'user',
     language: 'Language:',
     terms: 'Terms',
@@ -468,7 +468,7 @@ const locales = {
   fr: {
     'chrome.home': 'accueil',
     'chrome.logout': 'déconnexion',
-    'chrome.client': 'Client',
+    'chrome.client': 'client',
     'chrome.user': 'utilisateur',
     'chrome.language': 'Langue :',
     'chrome.terms': 'Conditions',

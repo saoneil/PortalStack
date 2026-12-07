@@ -3,7 +3,7 @@
     "chrome": {
       "home": "home",
       "logout": "logout",
-      "client": "Client",
+      "client": "client",
       "user": "user",
       "language": "Language:",
       "terms": "Terms",
@@ -505,7 +505,7 @@
     "chrome": {
       "home": "accueil",
       "logout": "déconnexion",
-      "client": "Client",
+      "client": "client",
       "user": "utilisateur",
       "language": "Langue :",
       "terms": "Conditions",
