@@ -108,38 +108,7 @@ function syncAthleteTeamEventHint() {
     '<p class="athlete-team-event-note">to register for team events, complete a separate registration with the “team” role</p>';
 }
 
-var CLASSIC_TEAM_EVENT_NAMES = [
-  'teamPatterns',
-  'teamSparring',
-  'teamSpecialTechnique',
-  'teamPowerTest'
-];
-
-function teamHasClassicTeamEventSelected() {
-  return CLASSIC_TEAM_EVENT_NAMES.some(function(name) {
-    var input = document.querySelector('#teamEventsGrid [name="' + name + '"]');
-    return input && input.checked;
-  });
-}
-
-function teamMemberMinCount() {
-  // Pre-arranged sparring allows 2 athletes; classic team events still need 3–5.
-  return teamHasClassicTeamEventSelected() ? 3 : 2;
-}
-
-function syncTeamMembersPlaceholder() {
-  var input = document.getElementById('reg-team-members');
-  if (!input) return;
-  var minCount = teamMemberMinCount();
-  input.placeholder = minCount === 2
-    ? 'member last names, 2–5 (ex oneil, macrury, etc)'
-    : 'member last names, 3–5 (ex oneil, macrury, etc)';
-  input.setAttribute('aria-label', 'last names of team members (' + minCount + ' to 5)');
-}
-
-function parseTeamMemberLastNames(raw, minCount) {
-  var min = Number(minCount);
-  if (!Number.isFinite(min) || min < 1) min = 3;
+function parseTeamMemberLastNames(raw) {
   var cleaned = String(raw || '')
     .trim()
     .replace(/^\(+/, '')
@@ -149,9 +118,9 @@ function parseTeamMemberLastNames(raw, minCount) {
     .split(/[,;]+/)
     .map(function(part) { return part.trim(); })
     .filter(Boolean);
-  if (names.length < min || names.length > 5) {
+  if (!names.length) {
     return {
-      error: 'enter ' + min + ' to 5 team member last names, separated by commas.',
+      error: 'enter team member last names.',
       names: names
     };
   }
@@ -226,7 +195,6 @@ function syncEventCheckboxVisibility() {
   syncAthleteTeamEventHint();
   syncGrid('athleteEventsGrid', false);
   syncGrid('teamEventsGrid', true);
-  syncTeamMembersPlaceholder();
 }
 
 var MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -1005,7 +973,6 @@ function applyTeamDefaults() {
   if (teamAgeRangeSelect) teamAgeRangeSelect.value = '';
   if (teamRankSelect) teamRankSelect.value = '';
   if (teamGenderSelect) teamGenderSelect.value = '';
-  syncTeamMembersPlaceholder();
 }
 
 function applyStaffDefaults() {
@@ -1070,8 +1037,7 @@ function collectRegistrationPayload() {
     payload.contactEmail = scrubFieldValue(document.getElementById('reg-team-email').value);
     payload.firstName = scrubFieldValue(document.getElementById('reg-team-name').value);
     var membersParsed = parseTeamMemberLastNames(
-      document.getElementById('reg-team-members').value,
-      teamMemberMinCount()
+      document.getElementById('reg-team-members').value
     );
     payload.lastName = membersParsed.value || scrubFieldValue(document.getElementById('reg-team-members').value);
     payload.gender = scrubFieldValue(teamGenderSelect && teamGenderSelect.value);
@@ -1147,8 +1113,7 @@ function validateRegistration() {
     if (!isValidEmail(teamEmail)) return 'please enter a valid email address.';
     if (!scrubFieldValue(document.getElementById('reg-team-name').value)) return 'please enter the team name.';
     var membersCheck = parseTeamMemberLastNames(
-      document.getElementById('reg-team-members').value,
-      teamMemberMinCount()
+      document.getElementById('reg-team-members').value
     );
     if (membersCheck.error) return membersCheck.error;
     if (!teamAgeRangeSelect || !teamAgeRangeSelect.value) return 'please select the age range.';
@@ -1804,7 +1769,6 @@ entryForm.addEventListener('change', function() {
     clearWaiverAcceptance();
   }
   syncWaiverSubmitState();
-  syncTeamMembersPlaceholder();
 });
 entryForm.rank.addEventListener('change', syncFieldEmptyStates);
 entryForm.gender.addEventListener('change', syncFieldEmptyStates);

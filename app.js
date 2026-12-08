@@ -454,18 +454,7 @@ function parseOtherEventsValue(value) {
   return joined;
 }
 
-function teamMemberMinCountFromFlags(eventFlags) {
-  const flags = eventFlags || {};
-  const hasClassicTeamEvent = ['teamPatterns', 'teamSparring', 'teamSpecialTechnique', 'teamPowerTest']
-    .some((field) => Number(flags[field]) === 1);
-  // Pre-arranged sparring allows 2 athletes; classic team events still need 3–5.
-  return hasClassicTeamEvent ? 3 : 2;
-}
-
-function parseTeamMemberLastNames(raw, minCount = 3) {
-  const min = Number.isFinite(Number(minCount)) && Number(minCount) >= 1
-    ? Number(minCount)
-    : 3;
+function parseTeamMemberLastNames(raw) {
   const cleaned = String(raw || '')
     .trim()
     .replace(/^\(+/, '')
@@ -475,8 +464,8 @@ function parseTeamMemberLastNames(raw, minCount = 3) {
     .split(/[,;]+/)
     .map((part) => part.trim())
     .filter(Boolean);
-  if (names.length < min || names.length > 5) {
-    return { error: `Enter ${min} to 5 team member last names, separated by commas.` };
+  if (!names.length) {
+    return { error: 'Enter team member last names.' };
   }
   const formatted = `(${names.join(', ')})`;
   if (formatted.length > 100) {
@@ -1457,10 +1446,7 @@ app.post('/api/registration/submit', registrationSubmitLimiter, (req, res) => {
       return res.status(400).json({ error: 'Please select at least one event.' });
     }
 
-    const membersParsed = parseTeamMemberLastNames(
-      lastName,
-      teamMemberMinCountFromFlags(eventFlags)
-    );
+    const membersParsed = parseTeamMemberLastNames(lastName);
     if (membersParsed.error) {
       return res.status(400).json({ error: membersParsed.error });
     }
