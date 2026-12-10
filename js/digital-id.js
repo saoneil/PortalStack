@@ -190,8 +190,9 @@
     const left = normNameKey(a);
     const right = normNameKey(b);
     if (!left || !right) return false;
-    if (left === right) return true;
-    return left.startsWith(right) || right.startsWith(left);
+    // Exact only after normalization (hyphen/space/punct stripped).
+    // Prefix matching wrongly maps "Bonilla" onto "Bonilla-Gamez" and "Bonilla-Smith".
+    return left === right;
   }
 
   function personIdentity(person) {
@@ -233,13 +234,27 @@
     return true;
   }
 
+  function rosterTokenIdentity(token) {
+    const raw = String(token || '').trim();
+    if (!raw) return { last: '', initial: '' };
+    const initialForm = /^([A-Za-z])\.\s+(.+)$/.exec(raw);
+    if (initialForm) {
+      return {
+        last: initialForm[2].trim(),
+        initial: initialForm[1].toUpperCase()
+      };
+    }
+    // Team roster members are surnames (Bonilla, Bonilla-Smith), not "First Last".
+    return { last: raw, initial: '' };
+  }
+
   function rosterIncludesAthlete(rosterName, selected) {
     const selectedId = personIdentity(selected);
     if (!selectedId.last) return false;
     return rosterTokens(rosterName).some((token) => {
-      const member = parsePersonName(token);
-      const memberLast = member.last || token;
-      if (!lastNamesCompatible(memberLast, selectedId.last)) return false;
+      const member = rosterTokenIdentity(token);
+      // Exact surname only: Bonilla ≠ Bonilla-Smith / Bonilla Smith.
+      if (!lastNamesCompatible(member.last, selectedId.last)) return false;
       if (member.initial && selectedId.initial && member.initial !== selectedId.initial) {
         return false;
       }
