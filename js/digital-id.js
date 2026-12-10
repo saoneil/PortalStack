@@ -134,12 +134,152 @@
     ).trim();
   }
 
+  function normNameKey(value) {
+    return String(value || '')
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '');
+  }
+
+  function isRosterName(name) {
+    const text = String(name || '').trim();
+    if (!text) return false;
+    if (text.includes(',')) return true;
+    return /^\([^)]+\)$/.test(text);
+  }
+
+  function rosterTokens(name) {
+    let raw = String(name || '').trim();
+    const wrapped = /^\(([^)]+)\)$/.exec(raw);
+    if (wrapped) raw = wrapped[1].trim();
+    if (!raw) return [];
+    return raw.split(',').map((part) => part.trim()).filter(Boolean);
+  }
+
+  function parsePersonName(name) {
+    const text = String(name || '').trim();
+    if (!text || isRosterName(text)) {
+      return { first: '', last: '', initial: '', raw: text };
+    }
+    const initialForm = /^([A-Za-z])\.\s+(.+)$/.exec(text);
+    if (initialForm) {
+      const last = initialForm[2].trim();
+      return {
+        first: initialForm[1].toUpperCase(),
+        last,
+        initial: initialForm[1].toUpperCase(),
+        raw: text
+      };
+    }
+    const parts = text.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) {
+      return { first: '', last: parts[0], initial: '', raw: text };
+    }
+    const first = parts[0];
+    const last = parts.slice(1).join(' ');
+    return {
+      first,
+      last,
+      initial: first ? first.charAt(0).toUpperCase() : '',
+      raw: text
+    };
+  }
+
+  function lastNamesCompatible(a, b) {
+    const left = normNameKey(a);
+    const right = normNameKey(b);
+    if (!left || !right) return false;
+    if (left === right) return true;
+    return left.startsWith(right) || right.startsWith(left);
+  }
+
+  function personIdentity(person) {
+    const first = String(person && person.first_name || '').trim();
+    const last = String(person && person.last_name || '').trim();
+    if (first || last) {
+      return {
+        first,
+        last: last || parsePersonName(person && person.name).last,
+        initial: first ? first.charAt(0).toUpperCase() : parsePersonName(person && person.name).initial,
+        raw: String(person && person.name || '').trim()
+      };
+    }
+    return parsePersonName(person && person.name);
+  }
+
+  function softNameMatch(candidate, selected) {
+    if (!candidate || !selected) return false;
+    const candidateNames = [
+      candidate.name,
+      candidate.full_name,
+      candidate.compact_name
+    ].filter(Boolean).map(norm);
+    const selectedNames = [
+      selected.name,
+      selected.full_name,
+      selected.compact_name
+    ].filter(Boolean).map(norm);
+    if (candidateNames.some((n) => selectedNames.includes(n))) return true;
+
+    const left = personIdentity(candidate);
+    const right = personIdentity(selected);
+    if (!lastNamesCompatible(left.last, right.last)) return false;
+    if (left.initial && right.initial && left.initial !== right.initial) return false;
+    // Require a first-name/initial signal when both sides have one, else last name is enough
+    // only when one side is last-name-only (roster token / compact surname).
+    if (!left.first && !left.initial) return true;
+    if (!right.first && !right.initial) return true;
+    return true;
+  }
+
+  function rosterIncludesAthlete(rosterName, selected) {
+    const selectedId = personIdentity(selected);
+    if (!selectedId.last) return false;
+    return rosterTokens(rosterName).some((token) => {
+      const member = parsePersonName(token);
+      const memberLast = member.last || token;
+      if (!lastNamesCompatible(memberLast, selectedId.last)) return false;
+      if (member.initial && selectedId.initial && member.initial !== selectedId.initial) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  function competitorMentionsAthlete(competitor, selected) {
+    if (!competitor || !selected) return false;
+    const name = String(competitor.name || '').trim();
+    const last = String(competitor.last_name || '').trim();
+    if (isRosterName(name)) return rosterIncludesAthlete(name, selected);
+    if (isRosterName(last)) return rosterIncludesAthlete(last, selected);
+    return softNameMatch(competitor, selected);
+  }
+
   function personFromParts(name, teamSource) {
     const cleanedName = String(name || '').trim();
     if (!cleanedName) return null;
+    const source = typeof teamSource === 'object' && teamSource ? teamSource : { team: teamSource };
+    const first = String(source.first_name || '').trim();
+    const last = String(source.last_name || '').trim();
+    // Team roster rows sometimes store club in first_name; never treat that as a person.
+    if (isRosterName(cleanedName) || isRosterName(last)) {
+      return {
+        name: cleanedName || last,
+        team: extractTeam(source),
+        first_name: '',
+        last_name: '',
+        full_name: '',
+        compact_name: ''
+      };
+    }
     return {
       name: cleanedName,
-      team: extractTeam(typeof teamSource === 'object' ? teamSource : { team: teamSource })
+      team: extractTeam(source),
+      first_name: first,
+      last_name: last,
+      full_name: String(source.full_name || '').trim(),
+      compact_name: String(source.compact_name || '').trim()
     };
   }
 
@@ -152,24 +292,36 @@
   }
 
   function athleteKey(person) {
-    return `${norm(person && person.name)}\0${norm(person && person.team)}`;
+    const id = personIdentity(person);
+    const lastKey = normNameKey(id.last || person && person.name);
+    const firstKey = normNameKey(id.first || id.initial);
+    return `${lastKey}\0${firstKey}\0${norm(person && person.team)}`;
   }
 
   function formatAthleteLabel(person) {
-    const name = String(person && person.name || '').trim();
+    const name = String(
+      (person && (person.full_name || person.name)) || ''
+    ).trim();
     const team = String(person && person.team || '').trim();
     if (!name) return '';
     return team ? `${name} — ${team}` : name;
   }
 
   function sameAthlete(candidate, selected) {
-    if (!candidate || !selected) return false;
-    if (norm(candidate.name) !== norm(selected.name)) return false;
-    return norm(candidate.team) === norm(selected.team);
+    // Digital ID keys off the person, not club/country field mismatches.
+    return competitorMentionsAthlete(candidate, selected);
   }
 
   function athleteSearchHaystack(person) {
-    return norm(`${person.name} ${person.team} ${formatAthleteLabel(person)}`);
+    return norm([
+      person.name,
+      person.full_name,
+      person.compact_name,
+      person.first_name,
+      person.last_name,
+      person.team,
+      formatAthleteLabel(person)
+    ].filter(Boolean).join(' '));
   }
 
   function parseMatchNumber(label, fallbackIndex) {
@@ -184,6 +336,7 @@
     const divisionType = String(entry.division_type || '').trim();
     const add = (person) => {
       if (!person || !person.name) return;
+      if (isRosterName(person.name)) return;
       const key = athleteKey(person);
       if (!intoMap.has(key)) intoMap.set(key, person);
     };
@@ -303,14 +456,46 @@
     return null;
   }
 
-  function buildAthleteIndex(schedule) {
+  function buildAthleteIndex(schedule, individuals) {
     const map = new Map();
-    (schedule.catalog || []).forEach((entry) => collectAthletesFromEntry(entry, map));
+    const addPerson = (athlete) => {
+      if (!athlete) return;
+      if (isRosterName(athlete.name) || isRosterName(athlete.last_name)) return;
+      const person = {
+        name: String(athlete.full_name || athlete.name || '').trim(),
+        team: String(athlete.team || athlete.club || '').trim(),
+        first_name: String(athlete.first_name || '').trim(),
+        last_name: String(athlete.last_name || '').trim(),
+        full_name: String(athlete.full_name || '').trim(),
+        compact_name: String(athlete.compact_name || '').trim()
+      };
+      if (!person.name) return;
+      if (!person.full_name) person.full_name = person.name;
+      if (!person.last_name) {
+        const parsed = parsePersonName(person.name);
+        person.last_name = parsed.last;
+        if (!person.first_name) person.first_name = parsed.first;
+      }
+      const key = athleteKey(person);
+      if (!map.has(key)) map.set(key, person);
+    };
+
+    // Prefer registered individuals so search is always people, never team rosters.
+    (individuals || []).forEach(addPerson);
+    if (!map.size) {
+      (schedule.catalog || []).forEach((entry) => collectAthletesFromEntry(entry, map));
+    }
     return Array.from(map.values()).sort((a, b) => {
       const byName = a.name.localeCompare(b.name);
       if (byName) return byName;
-      return a.team.localeCompare(b.team);
+      return String(a.team || '').localeCompare(String(b.team || ''));
     });
+  }
+
+  function isTeamEventEntry(entry) {
+    const key = String(entry && entry.event_key || '').toLowerCase();
+    if (key.startsWith('team_') || key === 'pre_arranged_sparring') return true;
+    return /team|pre-?arranged/i.test(String(entry && entry.division_name || ''));
   }
 
   function athleteScheduleRows(schedule, selected) {
@@ -324,7 +509,15 @@
     (schedule.catalog || []).forEach((entry) => {
       const hit = firstMatchForAthlete(entry, selected);
       if (!hit && !entryContainsAthlete(entry, selected)) return;
-      const matchInfo = hit || { matchIndex: 0, matchNumber: 1, label: 'Division' };
+      const teamEvent = isTeamEventEntry(entry);
+      const matchInfo = hit || {
+        matchIndex: 0,
+        matchNumber: 1,
+        label: teamEvent ? 'Team bout' : 'Division'
+      };
+      if (teamEvent && hit && hit.label && !/team/i.test(hit.label)) {
+        matchInfo.label = `Team bout (${hit.label})`;
+      }
 
       const id = String(entry.id || '');
       const placement = placements[id] || null;
@@ -424,10 +617,15 @@
       btn.type = 'button';
       btn.className = 'digital-id-suggestion';
       btn.dataset.index = String(index);
-      btn.dataset.name = athlete.name;
+      const displayName = athlete.full_name || athlete.name || '';
+      btn.dataset.name = displayName;
       btn.dataset.team = athlete.team || '';
+      btn.dataset.firstName = athlete.first_name || '';
+      btn.dataset.lastName = athlete.last_name || '';
+      btn.dataset.fullName = athlete.full_name || displayName;
+      btn.dataset.compactName = athlete.compact_name || '';
       btn.innerHTML =
-        `<span class="digital-id-suggestion-name">${escapeHtml(athlete.name)}</span>` +
+        `<span class="digital-id-suggestion-name">${escapeHtml(displayName)}</span>` +
         `<span class="digital-id-suggestion-meta">${escapeHtml(athlete.team || 'no team')}</span>`;
       btn.addEventListener('mousedown', (e) => {
         e.preventDefault();
@@ -453,10 +651,22 @@
 
   function selectAthlete(athlete) {
     const selected = {
-      name: String(athlete && athlete.name || '').trim(),
-      team: String(athlete && athlete.team || '').trim()
+      name: String(athlete && (athlete.full_name || athlete.name) || '').trim(),
+      team: String(athlete && athlete.team || '').trim(),
+      first_name: String(athlete && athlete.first_name || '').trim(),
+      last_name: String(athlete && athlete.last_name || '').trim(),
+      full_name: String(athlete && (athlete.full_name || athlete.name) || '').trim(),
+      compact_name: String(athlete && athlete.compact_name || '').trim()
     };
     if (!selected.name) return;
+    if (!selected.last_name) {
+      const parsed = parsePersonName(selected.name);
+      selected.last_name = parsed.last;
+      if (!selected.first_name) selected.first_name = parsed.first;
+    }
+    if (!selected.compact_name && selected.first_name && selected.last_name) {
+      selected.compact_name = `${selected.first_name.charAt(0).toUpperCase()}. ${selected.last_name}`;
+    }
 
     els.athleteSearch.value = formatAthleteLabel(selected);
     hideSuggestions();
@@ -546,7 +756,7 @@
 
       state.event = body.event || null;
       state.schedule = body.state || null;
-      state.athletes = buildAthleteIndex(state.schedule || {});
+      state.athletes = buildAthleteIndex(state.schedule || {}, body.individuals || []);
 
       els.eventTitle.textContent =
         (state.event && (state.event.name || state.event.event_name || state.event.eventName))
@@ -556,7 +766,7 @@
       setStatus(
         state.athletes.length
           ? `Ready — ${state.athletes.length} athlete${state.athletes.length === 1 ? '' : 's'} available to search.`
-          : 'Schedule loaded, but no athlete names were found in the draws yet.'
+          : 'Schedule loaded, but no athlete names were found yet.'
       );
       logInteraction('page_view', {
         description: 'Digital ID page loaded',
@@ -598,7 +808,11 @@
         if (btn) {
           selectAthlete({
             name: btn.dataset.name || '',
-            team: btn.dataset.team || ''
+            team: btn.dataset.team || '',
+            first_name: btn.dataset.firstName || '',
+            last_name: btn.dataset.lastName || '',
+            full_name: btn.dataset.fullName || '',
+            compact_name: btn.dataset.compactName || ''
           });
         }
       } else if (e.key === 'Escape') {
