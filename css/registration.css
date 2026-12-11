@@ -357,11 +357,14 @@ h2 {
   display: block;
   color: #00d4ff;
   text-decoration: none;
-  letter-spacing: 0.08em;
   border-bottom: 1px solid transparent;
   transition: color 0.15s ease, border-color 0.15s ease;
-  font-size: 15px;
+  font-size: clamp(1.35rem, 3.2vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   line-height: 1.4;
+  padding: 4px 8px;
 }
 
 .event-resource-link:hover,
@@ -373,15 +376,6 @@ h2 {
 
 .event-resource-link[hidden] {
   display: none !important;
-}
-
-.event-resource-link-primary {
-  font-size: clamp(1.35rem, 3.2vw, 1.85rem);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  padding: 4px 8px;
-  margin-bottom: 4px;
 }
 
 .status-message.error {
