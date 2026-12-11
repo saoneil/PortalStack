@@ -1251,7 +1251,8 @@ html.da-embed .division-advanced-top {
 .mv-match-box {
   box-sizing: border-box;
   width: 100%;
-  height: 100%;
+  height: auto;
+  min-height: 100%;
   background: #fff;
   border: 2px solid #333;
   border-radius: 6px;
@@ -1273,20 +1274,19 @@ html.da-embed .division-advanced-top {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  flex: 1;
-  min-height: 0;
+  flex: 0 0 auto;
 }
 
 .mv-athlete {
-  flex: 1;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   text-align: center;
   border-radius: 4px;
-  padding: 4px 6px;
-  min-height: 0;
+  padding: 6px 8px;
+  min-height: 36px;
 }
 
 .mv-athlete.mv-red {
@@ -1303,12 +1303,11 @@ html.da-embed .division-advanced-top {
   font-size: 13px;
   font-weight: 700;
   color: #111;
-  line-height: 1.15;
+  line-height: 1.25;
   max-width: 100%;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .mv-team {
@@ -1316,9 +1315,9 @@ html.da-embed .division-advanced-top {
   color: #444;
   margin-top: 2px;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .mv-connectors {
