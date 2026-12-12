@@ -209,28 +209,95 @@
     return parsePersonName(person && person.name);
   }
 
+  function eventRefDate() {
+    const raw = state.event && (state.event.dateStart || state.event.event_date_start);
+    const parsed = raw ? new Date(raw) : null;
+    if (parsed && !Number.isNaN(parsed.getTime())) return parsed;
+    return new Date();
+  }
+
+  function ageYears(dob, ref) {
+    if (!dob) return null;
+    const born = new Date(dob);
+    if (Number.isNaN(born.getTime())) return null;
+    let age = ref.getFullYear() - born.getFullYear();
+    const month = ref.getMonth() - born.getMonth();
+    if (month < 0 || (month === 0 && ref.getDate() < born.getDate())) age -= 1;
+    return age;
+  }
+
+  function genderCode(value) {
+    const text = String(value || '').trim().toUpperCase();
+    if (text === 'F' || text === 'FEMALE') return 'F';
+    if (text === 'M' || text === 'MALE') return 'M';
+    return '';
+  }
+
+  function divisionGender(entry) {
+    const text = `${entry && entry.id || ''} ${entry && entry.division_name || ''}`.toLowerCase();
+    if (/\bfemale\b/.test(text)) return 'F';
+    if (/\bmale\b/.test(text)) return 'M';
+    return '';
+  }
+
+  function divisionAgeBand(entry) {
+    const text = String(entry && entry.id || '');
+    const range = text.match(/(\d+)\s*To\s*(\d+)/i);
+    if (range) return { min: Number(range[1]), max: Number(range[2]) };
+    const plus = text.match(/(\d+)\+/);
+    if (plus) return { min: Number(plus[1]), max: 200 };
+    return null;
+  }
+
+  function firstNamesCompatible(left, right) {
+    const leftFirst = normNameKey(left.first);
+    const rightFirst = normNameKey(right.first);
+    if (!leftFirst || !rightFirst) return true;
+    const leftInitialOnly = leftFirst.length === 1;
+    const rightInitialOnly = rightFirst.length === 1;
+    if (!leftInitialOnly && !rightInitialOnly) return leftFirst === rightFirst;
+    return Boolean(left.initial && right.initial && left.initial === right.initial);
+  }
+
+  function sameRegisteredPerson(a, b) {
+    const left = personIdentity(a);
+    const right = personIdentity(b);
+    if (!lastNamesCompatible(left.last, right.last)) return false;
+    const leftFirst = normNameKey(left.first);
+    const rightFirst = normNameKey(right.first);
+    if (leftFirst && rightFirst && leftFirst.length > 1 && rightFirst.length > 1) {
+      return leftFirst === rightFirst;
+    }
+    return Boolean(left.initial && right.initial && left.initial === right.initial);
+  }
+
   function softNameMatch(candidate, selected) {
     if (!candidate || !selected) return false;
-    const candidateNames = [
-      candidate.name,
-      candidate.full_name,
-      candidate.compact_name
-    ].filter(Boolean).map(norm);
-    const selectedNames = [
-      selected.name,
-      selected.full_name,
-      selected.compact_name
-    ].filter(Boolean).map(norm);
-    if (candidateNames.some((n) => selectedNames.includes(n))) return true;
-
     const left = personIdentity(candidate);
     const right = personIdentity(selected);
+    const candidateFull = norm(candidate.full_name || candidate.name);
+    const selectedFull = norm(selected.full_name || selected.name);
+    if (candidateFull && selectedFull && candidateFull === selectedFull) return true;
+
     if (!lastNamesCompatible(left.last, right.last)) return false;
     if (left.initial && right.initial && left.initial !== right.initial) return false;
-    // Require a first-name/initial signal when both sides have one, else last name is enough
-    // only when one side is last-name-only (roster token / compact surname).
-    if (!left.first && !left.initial) return true;
-    if (!right.first && !right.initial) return true;
+    if (!firstNamesCompatible(left, right)) return false;
+
+    // Compact labels such as "A. Vikraman" are unique only when one registered
+    // athlete has that last name and initial.
+    const candidateFirst = normNameKey(left.first);
+    const selectedFirst = normNameKey(right.first);
+    const candidateCompact = !candidateFirst || candidateFirst.length === 1;
+    const selectedCompact = !selectedFirst || selectedFirst.length === 1;
+    if (candidateCompact || selectedCompact) {
+      const matches = (state.athletes || []).filter((person) => {
+        const id = personIdentity(person);
+        return lastNamesCompatible(id.last, left.last || right.last)
+          && id.initial
+          && id.initial === (left.initial || right.initial);
+      });
+      if (matches.length > 1) return false;
+    }
     return true;
   }
 
@@ -248,26 +315,93 @@
     return { last: raw, initial: '' };
   }
 
-  function rosterIncludesAthlete(rosterName, selected) {
+  function resolveRosterCandidates(token, entry, rosterName, useTeammates) {
+    const member = rosterTokenIdentity(token);
+    let candidates = (state.athletes || []).filter((person) => {
+      const id = personIdentity(person);
+      if (!lastNamesCompatible(member.last, id.last)) return false;
+      if (member.initial && id.initial && member.initial !== id.initial) return false;
+      return true;
+    });
+    if (candidates.length <= 1) return candidates;
+
+    const wantGender = divisionGender(entry);
+    if (wantGender) {
+      const gendered = candidates.filter((person) => genderCode(person.gender) === wantGender);
+      if (gendered.length) candidates = gendered;
+    }
+    if (candidates.length <= 1) return candidates;
+
+    const ref = eventRefDate();
+    if (useTeammates && rosterName) {
+      const teammateAges = [];
+      rosterTokens(rosterName).forEach((other) => {
+        if (other === token) return;
+        const mates = resolveRosterCandidates(other, entry, rosterName, false);
+        if (mates.length !== 1) return;
+        const age = ageYears(mates[0].dob, ref);
+        if (age != null) teammateAges.push(age);
+      });
+      if (teammateAges.length) {
+        const sorted = teammateAges.slice().sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+        const scored = candidates
+          .map((person) => ({ person, age: ageYears(person.dob, ref) }))
+          .filter((row) => row.age != null);
+        if (scored.length) {
+          let best = Infinity;
+          scored.forEach((row) => {
+            best = Math.min(best, Math.abs(row.age - median));
+          });
+          const closest = scored.filter((row) => Math.abs(row.age - median) === best);
+          if (closest.length === 1) return [closest[0].person];
+        }
+      }
+    }
+
+    const band = divisionAgeBand(entry);
+    if (!band) return candidates;
+    const withAge = candidates
+      .map((person) => ({ person, age: ageYears(person.dob, ref) }))
+      .filter((row) => row.age != null);
+    if (!withAge.length) return candidates;
+
+    const inBand = withAge.filter((row) => row.age >= band.min && row.age <= band.max);
+    if (inBand.length === 1) return [inBand[0].person];
+    if (inBand.length > 1) return inBand.map((row) => row.person);
+
+    const distance = (age) => {
+      if (age < band.min) return band.min - age;
+      if (age > band.max) return age - band.max;
+      return 0;
+    };
+    let best = Infinity;
+    withAge.forEach((row) => {
+      best = Math.min(best, distance(row.age));
+    });
+    const closest = withAge.filter((row) => distance(row.age) === best);
+    if (closest.length === 1) return [closest[0].person];
+    return candidates;
+  }
+
+  function rosterIncludesAthlete(rosterName, selected, entry) {
     const selectedId = personIdentity(selected);
     if (!selectedId.last) return false;
     return rosterTokens(rosterName).some((token) => {
-      const member = rosterTokenIdentity(token);
-      // Exact surname only: Bonilla ≠ Bonilla-Smith / Bonilla Smith.
-      if (!lastNamesCompatible(member.last, selectedId.last)) return false;
-      if (member.initial && selectedId.initial && member.initial !== selectedId.initial) {
-        return false;
-      }
-      return true;
+      const resolved = resolveRosterCandidates(token, entry, rosterName, true);
+      if (resolved.length === 1) return sameRegisteredPerson(resolved[0], selected);
+      // Shared surname that the division cannot uniquely resolve stays unassigned.
+      return false;
     });
   }
 
-  function competitorMentionsAthlete(competitor, selected) {
+  function competitorMentionsAthlete(competitor, selected, entry) {
     if (!competitor || !selected) return false;
     const name = String(competitor.name || '').trim();
     const last = String(competitor.last_name || '').trim();
-    if (isRosterName(name)) return rosterIncludesAthlete(name, selected);
-    if (isRosterName(last)) return rosterIncludesAthlete(last, selected);
+    if (isRosterName(name)) return rosterIncludesAthlete(name, selected, entry);
+    if (isRosterName(last)) return rosterIncludesAthlete(last, selected, entry);
     return softNameMatch(competitor, selected);
   }
 
@@ -322,9 +456,9 @@
     return team ? `${name} — ${team}` : name;
   }
 
-  function sameAthlete(candidate, selected) {
+  function sameAthlete(candidate, selected, entry) {
     // Digital ID keys off the person, not club/country field mismatches.
-    return competitorMentionsAthlete(candidate, selected);
+    return competitorMentionsAthlete(candidate, selected, entry);
   }
 
   function athleteSearchHaystack(person) {
@@ -383,7 +517,7 @@
   function entryContainsAthlete(entry, selected) {
     if (firstMatchForAthlete(entry, selected)) return true;
     if (Array.isArray(entry.athletes)) {
-      return entry.athletes.some((a) => sameAthlete(personFromParts(a && a.name, a), selected));
+      return entry.athletes.some((a) => sameAthlete(personFromParts(a && a.name, a), selected, entry));
     }
     return false;
   }
@@ -393,7 +527,7 @@
     const divisionType = String(entry.division_type || '').trim();
     if (!json || typeof json !== 'object') {
       if (Array.isArray(entry.athletes)
-        && entry.athletes.some((a) => sameAthlete(personFromParts(a && a.name, a), selected))) {
+        && entry.athletes.some((a) => sameAthlete(personFromParts(a && a.name, a), selected, entry))) {
         return { matchIndex: 0, matchNumber: 1, label: 'Division' };
       }
       return null;
@@ -402,13 +536,13 @@
     if (divisionType === 'List') {
       const rows = json.rows || [];
       for (let i = 0; i < rows.length; i += 1) {
-        if (sameAthlete(personFromParts(rows[i] && rows[i].name, rows[i]), selected)) {
+        if (sameAthlete(personFromParts(rows[i] && rows[i].name, rows[i]), selected, entry)) {
           return { matchIndex: i, matchNumber: i + 1, label: `Entry ${i + 1}` };
         }
       }
       const listAthletes = json.athletes || [];
       for (let i = 0; i < listAthletes.length; i += 1) {
-        if (sameAthlete(personFromParts(listAthletes[i] && listAthletes[i].name, listAthletes[i]), selected)) {
+        if (sameAthlete(personFromParts(listAthletes[i] && listAthletes[i].name, listAthletes[i]), selected, entry)) {
           return { matchIndex: i, matchNumber: i + 1, label: `Entry ${i + 1}` };
         }
       }
@@ -417,7 +551,7 @@
 
     if (divisionType === 'Premier League') {
       const athletes = json.athletes || [];
-      const found = athletes.find((a) => sameAthlete(personFromParts(a && a.name, a), selected));
+      const found = athletes.find((a) => sameAthlete(personFromParts(a && a.name, a), selected, entry));
       if (!found) return null;
       const athleteId = found.id;
       let index = 0;
@@ -445,7 +579,7 @@
     matches.forEach((match, index) => {
       const aka = sidePerson(match && match.aka);
       const ao = sidePerson(match && match.ao);
-      if (!sameAthlete(aka, selected) && !sameAthlete(ao, selected)) return;
+      if (!sameAthlete(aka, selected, entry) && !sameAthlete(ao, selected, entry)) return;
       const number = parseMatchNumber(match.draw_label || match.match_id, index);
       if (!best || number < best.matchNumber) {
         best = {
@@ -459,7 +593,7 @@
 
     const competitors = json.competitors || [];
     const competitorHit = competitors.findIndex(
-      (c) => sameAthlete(personFromParts(c && c.name, c), selected)
+      (c) => sameAthlete(personFromParts(c && c.name, c), selected, entry)
     );
     if (competitorHit >= 0) {
       return {
@@ -482,7 +616,9 @@
         first_name: String(athlete.first_name || '').trim(),
         last_name: String(athlete.last_name || '').trim(),
         full_name: String(athlete.full_name || '').trim(),
-        compact_name: String(athlete.compact_name || '').trim()
+        compact_name: String(athlete.compact_name || '').trim(),
+        gender: String(athlete.gender || '').trim(),
+        dob: athlete.dob || null
       };
       if (!person.name) return;
       if (!person.full_name) person.full_name = person.name;
