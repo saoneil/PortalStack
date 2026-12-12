@@ -1879,11 +1879,17 @@ html.live-tool .live-division-modal-row {
 
 .live-division-modal-name {
   font-weight: 700;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .live-division-modal-club {
   color: rgba(26, 28, 30, 0.62);
   text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 html.live-tool .live-division-modal-club {
