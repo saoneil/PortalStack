@@ -191,11 +191,12 @@ app.use(session({
   resave: false,
   saveUninitialized: false,
   store: sessionStore,
+  rolling: true,
   cookie: {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     httpOnly: true,
-    maxAge: 1000 * 60 * 60 * 24 // 1 day
+    maxAge: 1000 * 60 * 60 * 24 // 1 day of inactivity
   }
 }));
 

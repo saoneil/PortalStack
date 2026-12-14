@@ -1482,15 +1482,12 @@ function isRegistrationClosed(eventId) {
   ]);
   
   if (!regCloseRaw) return false;
-  
-  var closeDate = new Date(regCloseRaw);
-  if (isNaN(closeDate.getTime())) return false;
-  
-  var nowUTC = new Date();
-  var todayUTC = new Date(Date.UTC(nowUTC.getUTCFullYear(), nowUTC.getUTCMonth(), nowUTC.getUTCDate()));
-  var closeDateUTC = new Date(Date.UTC(closeDate.getFullYear(), closeDate.getMonth(), closeDate.getDate()));
-  
-  return closeDateUTC < todayUTC;
+
+  var closeParts = parseEventDateParts(regCloseRaw);
+  if (!closeParts) return false;
+
+  var closeEnd = new Date(closeParts.year, closeParts.month, closeParts.day, 23, 59, 59, 999);
+  return Date.now() > closeEnd.getTime();
 }
 
 function getPosterUrl(eventRow, eventId) {

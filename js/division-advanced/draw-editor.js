@@ -1,5 +1,5 @@
 import { apiFetch } from './api.js';
-import { showConfirmModal, showToast } from './ui.js';
+import { showConfirmModal, showToast, fullNameForStoredLabel } from './ui.js';
 import { state } from './state.js';
 import { getPatternMeta } from './pattern-form.js';
 import { bindTouchDnD } from '../touch-dnd.js';
@@ -300,8 +300,8 @@ function renderRoundRobin(editor, entry, slots) {
   editor.innerHTML = `<div class="da-rr-grid">${matches.map((s) => `
     <div class="da-slot-card" data-slot-id="${escapeHtml(s.slot_id)}">
       <div class="da-slot-card-title">${escapeHtml(s.match_title)}</div>
-      <div class="da-slot-side"><span class="da-slot-side-label">Red</span>${escapeHtml(s.aka_display)}</div>
-      <div class="da-slot-side"><span class="da-slot-side-label">Blue</span>${escapeHtml(s.ao_display)}</div>
+      <div class="da-slot-side"><span class="da-slot-side-label">Red</span>${escapeHtml(fullNameForStoredLabel(s.aka_display, entry.athletes))}</div>
+      <div class="da-slot-side"><span class="da-slot-side-label">Blue</span>${escapeHtml(fullNameForStoredLabel(s.ao_display, entry.athletes))}</div>
     </div>
   `).join('')}</div>`;
   bindMatchDrag(editor, entry);
@@ -320,7 +320,7 @@ function renderSingleElim(editor, entry, slots) {
       <div class="da-slot-card-title">${escapeHtml(pair[0]?.match_title || 'Match')}</div>
       ${pair.map((s) => `
         <div class="da-slot-side da-slot-pick ${s.empty ? 'empty' : ''}" data-slot-id="${escapeHtml(s.slot_id)}">
-          <span class="da-slot-side-label">${escapeHtml(s.side_label || '')}</span>${escapeHtml(s.display)}
+          <span class="da-slot-side-label">${escapeHtml(s.side_label || '')}</span>${escapeHtml(fullNameForStoredLabel(s.display, entry.athletes))}
         </div>
       `).join('')}
     </div>
@@ -356,7 +356,7 @@ function renderPremierLeague(editor, entry, slots) {
           <h4>${escapeHtml(name)}</h4>
           ${members.map((s) => `
             <div class="da-slot-card da-slot-pick ${s.empty ? 'empty' : ''}" data-slot-id="${escapeHtml(s.slot_id)}">
-              <div class="da-slot-side">${escapeHtml(s.stacked_name || s.display)}</div>
+              <div class="da-slot-side">${escapeHtml(fullNameForStoredLabel(s.stacked_name || s.display, entry.athletes))}</div>
               ${s.stacked_club ? `<div class="da-slot-side da-slot-club">${escapeHtml(s.stacked_club)}</div>` : ''}
             </div>
           `).join('')}

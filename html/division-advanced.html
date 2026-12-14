@@ -275,6 +275,19 @@
       <div class="da-edit-panel-top">
         <div class="da-edit-panel-actions">
           <button type="button" id="saveDrawsBtn" class="da-btn da-btn-primary" disabled>save</button>
+          <div class="da-dropdown js-draw-name-reformat" id="drawNameReformatDropdown">
+            <button type="button" id="drawNameReformatBtn" class="da-btn" aria-haspopup="true" aria-expanded="false" aria-controls="drawNameReformatMenu">Draw Name Reformat</button>
+            <div id="drawNameReformatMenu" class="da-dropdown-menu" role="menu" hidden>
+              <button type="button" class="da-dropdown-item" role="menuitem" data-reformat="simple">
+                <span class="da-dropdown-item-title">Simple names</span>
+                <span class="da-dropdown-item-meta">Rename every division Patterns 1, Sparring 2, and so on for each event type.</span>
+              </button>
+              <button type="button" class="da-dropdown-item" role="menuitem" data-reformat="athletes">
+                <span class="da-dropdown-item-title">Names from athletes</span>
+                <span class="da-dropdown-item-meta">Rename each division from the age, gender, and rank of the athletes now assigned to it.</span>
+              </button>
+            </div>
+          </div>
           <button type="button" id="startOverDrawsBtn" class="da-btn da-btn-danger">start over</button>
           <p id="drawDirtyHint" class="da-hint da-draw-dirty-hint" hidden>unsaved changes — save to apply</p>
         </div>
@@ -546,6 +559,7 @@
       }
     }());
   </script>
+  <script src="/js/session-keepalive.js"></script>
   <script type="module" src="/js/division-advanced/main.js"></script>
   <script>
     if (window.PMA_I18N) {

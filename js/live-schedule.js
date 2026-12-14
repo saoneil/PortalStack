@@ -7,6 +7,7 @@ const SLOT = 5;
 const GAP = 5;
 const SCHEDULE_BLOCK_TEXT_SCALE = 1.5;
 const DEFAULT_BREAK_MINUTES = 30;
+const DEFAULT_FINAL_MINUTES = 10;
 const POLL_MS = 15000;
 const NOW_SCROLL_MS = 30000;
 const TIMELINE_HEADER_H = 28;
@@ -120,11 +121,11 @@ function resolvePickerSelection(items, override = '') {
 }
 
 function isDivisionCompleted(id) {
-  return ctx.completedDivisionIds.has(String(id));
+  return ctx.completedDivisionIds.has(placementDivisionId(id));
 }
 
 function isDivisionInProgress(id) {
-  const key = String(id);
+  const key = placementDivisionId(id);
   if (ctx.completedDivisionIds.has(key)) return false;
   return ctx.inProgressDivisionIds.has(key);
 }
@@ -344,6 +345,62 @@ function dayWindowMinutes(day) {
   return Math.max(SLOT, end - start);
 }
 
+const POOL_KEY_SEP = '::';
+
+function placementDivisionId(id) {
+  const text = String(id || '');
+  const idx = text.indexOf(POOL_KEY_SEP);
+  return idx === -1 ? text : text.slice(0, idx);
+}
+
+function placementPoolId(id) {
+  const text = String(id || '');
+  const idx = text.indexOf(POOL_KEY_SEP);
+  return idx === -1 ? '' : text.slice(idx + POOL_KEY_SEP.length);
+}
+
+function poolPlacementKey(divisionId, poolId) {
+  return `${divisionId}${POOL_KEY_SEP}${poolId}`;
+}
+
+function premierPools(entry) {
+  if (String(entry?.division_type || '').trim() !== 'Premier League') return [];
+  return Array.isArray(entry?.json_data?.pools) ? entry.json_data.pools : [];
+}
+
+function isPremierLeagueEntry(entry) {
+  return premierPools(entry).length >= 2;
+}
+
+function isDivisionSplit(divisionId, sched = ctx.state) {
+  const pools = sched?.pool_splits?.[String(divisionId)];
+  return Array.isArray(pools) && pools.length >= 2;
+}
+
+function scheduleEntry(id) {
+  return catalogEntry(placementDivisionId(id));
+}
+
+function scheduleBlockName(id, entry) {
+  const name = entry?.division_name || placementDivisionId(id);
+  const poolId = placementPoolId(id);
+  return poolId ? `${name} — ${poolId}` : name;
+}
+
+function scheduleMatchCount(entry, placementId) {
+  const poolId = placementPoolId(placementId);
+  if (!poolId || !entry) return matchCount(entry);
+  const pools = premierPools(entry);
+  const pool = pools.find((item) => String(item.pool_id || '') === poolId);
+  const rr = pool ? (pool.round_robin_matches || []).length : 0;
+  const lastPool = pools.length ? String(pools[pools.length - 1].pool_id || '') : '';
+  if (poolId !== lastPool) return rr;
+  const elim = (((entry.json_data || {}).elimination || {}).matches
+    || (entry.json_data || {}).elimination_matches
+    || []).length;
+  return rr + elim;
+}
+
 function matchCount(entry) {
   const type = String(entry.division_type || '').trim();
   const n = Number(entry.athlete_count || 0) || 0;
@@ -368,11 +425,11 @@ function matchCount(entry) {
   return Math.max(0, n);
 }
 
-function displayDuration(entry, sched) {
+function displayDuration(entry, sched, placementId) {
   const id = String(entry.id);
   const match = Number(sched.match_durations?.[id] || 0) || 0;
   const buffer = Number(sched.buffer_durations?.[id] || 0) || 0;
-  const raw = (match + buffer) * matchCount(entry);
+  const raw = (match + buffer) * scheduleMatchCount(entry, placementId || id);
   if (raw <= 0) return 0;
   return Math.max(SLOT, Math.ceil(raw / SLOT) * SLOT);
 }
@@ -427,10 +484,12 @@ function divisionPlacementInfo(divisionId) {
   const sched = ctx.state;
   if (!sched) return null;
   const id = String(divisionId);
-  const placement = sched.placements?.[id];
+  const placement = sched.placements?.[id]
+    || Object.entries(sched.placements || {}).find(([key]) => placementDivisionId(key) === placementDivisionId(id))?.[1]
+    || null;
   if (!placement) return null;
 
-  const entry = catalogEntry(id);
+  const entry = scheduleEntry(id);
   if (!entry) return null;
 
   const days = scheduleDays(sched);
@@ -440,7 +499,7 @@ function divisionPlacementInfo(divisionId) {
 
   const startAbs = parseHhmm(day.start_time) ?? 8 * 60;
   const start = Number(placement.start_offset_minutes || 0);
-  const duration = displayDuration(entry, sched);
+  const duration = displayDuration(entry, sched, id);
   if (duration <= 0) return null;
 
   const end = start + duration;
@@ -484,6 +543,7 @@ function openDivisionModal(divisionId) {
   const scheduleEl = document.getElementById('liveDivisionModalSchedule');
   const listEl = document.getElementById('liveDivisionModalList');
   const emptyEl = document.getElementById('liveDivisionModalEmpty');
+  const pdfLink = document.getElementById('liveDivisionModalPdf');
   if (!modal || !titleEl || !listEl || !emptyEl) return;
 
   const entry = catalogEntry(divisionId);
@@ -493,6 +553,15 @@ function openDivisionModal(divisionId) {
   titleEl.textContent = divisionName;
   if (scheduleEl) {
     scheduleEl.textContent = divisionScheduleSummary(divisionId);
+  }
+  if (pdfLink) {
+    if (ctx.clientId && ctx.eventId && divisionId && entry && Number(entry.athlete_count || 0) > 0) {
+      pdfLink.href = `/api/live-schedule/${encodeURIComponent(ctx.clientId)}/${encodeURIComponent(ctx.eventId)}/draws/${encodeURIComponent(divisionId)}.pdf`;
+      pdfLink.hidden = false;
+    } else {
+      pdfLink.removeAttribute('href');
+      pdfLink.hidden = true;
+    }
   }
   if (!athletes.length) {
     listEl.innerHTML = '';
@@ -863,8 +932,8 @@ function ringsForBreak(block, ringCount = scheduleRingCount()) {
 function itemDuration(id) {
   const br = ctx.state?.breaks?.[String(id)];
   if (br) return breakDuration(br);
-  const entry = catalogEntry(id);
-  return entry ? displayDuration(entry, ctx.state) : SLOT;
+  const entry = scheduleEntry(id);
+  return entry ? displayDuration(entry, ctx.state, id) : SLOT;
 }
 
 function timelineDropTargetFromPoint(clientX, clientY) {
@@ -907,23 +976,25 @@ function removeBreak(id, { skipNormalize = false } = {}) {
 function syncPendingBreakUi() {
   const placing = Boolean(ctx.pendingBreak);
   document.documentElement.classList.toggle('is-placing-break', placing);
-  document.getElementById('liveAddBreakOneBtn')?.classList.toggle('is-pending', placing && !ctx.pendingBreak.allRings);
+  document.getElementById('liveAddBreakOneBtn')?.classList.toggle('is-pending', placing && !ctx.pendingBreak.allRings && !ctx.pendingBreak.label);
   document.getElementById('liveAddBreakAllBtn')?.classList.toggle('is-pending', placing && Boolean(ctx.pendingBreak.allRings));
+  document.getElementById('liveAddFinalBtn')?.classList.toggle('is-pending', placing && Boolean(ctx.pendingBreak.label));
 }
 
 function cancelPendingBreak({ silent = false } = {}) {
   if (!ctx.pendingBreak) return;
+  const wasFinal = Boolean(ctx.pendingBreak.label);
   ctx.pendingBreak = null;
   syncPendingBreakUi();
   document.getElementById('liveDragGhost')?.remove();
-  if (!silent) showToast('Break placement cancelled.');
+  if (!silent) showToast(wasFinal ? 'Final placement cancelled.' : 'Break placement cancelled.');
 }
 
 function beginPendingBreak(allRings) {
   if (!ctx.canEdit || !ctx.state) return;
   hideContextMenu();
   const wantAll = Boolean(allRings);
-  if (ctx.pendingBreak && Boolean(ctx.pendingBreak.allRings) === wantAll) {
+  if (ctx.pendingBreak && !ctx.pendingBreak.label && Boolean(ctx.pendingBreak.allRings) === wantAll) {
     cancelPendingBreak();
     return;
   }
@@ -954,6 +1025,7 @@ function placePendingBreakAt(dayIndex, ringIndex, startOffset) {
     start_offset_minutes: Number(startOffset) || 0,
     duration_minutes: Math.max(SLOT, snapMinutes(pending.duration))
   };
+  if (pending.label) sched.breaks[id].label = pending.label;
   const ok = placeBlockAt(id, dayIndex, allRings ? 0 : ringIndex, startOffset);
   if (!ok) {
     delete sched.breaks[id];
@@ -963,7 +1035,7 @@ function placePendingBreakAt(dayIndex, ringIndex, startOffset) {
   syncPendingBreakUi();
   ctx.selectedId = id;
   renderViewer();
-  showToast(allRings ? 'Break added on all rings.' : 'Break added.');
+  showToast(pending.label ? `${pending.label} added.` : (allRings ? 'Break added on all rings.' : 'Break added.'));
   return true;
 }
 
@@ -984,14 +1056,68 @@ function placePendingBreakOnScratch() {
     start_offset_minutes: 0,
     duration_minutes: Math.max(SLOT, snapMinutes(pending.duration))
   };
+  if (pending.label) sched.breaks[id].label = pending.label;
   if (!sched.scratch_ids.includes(id)) sched.scratch_ids.push(id);
   ctx.pendingBreak = null;
   syncPendingBreakUi();
   ctx.selectedId = id;
   markDirty();
   renderViewer();
-  showToast(allRings ? 'All-rings break added to scratch.' : 'Break added to scratch.');
+  showToast(pending.label
+    ? `${pending.label} added to scratch.`
+    : (allRings ? 'All-rings break added to scratch.' : 'Break added to scratch.'));
   return true;
+}
+
+function finalDivisionChoices() {
+  return (ctx.state?.catalog || [])
+    .filter((entry) => entry && String(entry.division_name || '').trim())
+    .slice()
+    .sort((a, b) => String(a.division_name).localeCompare(String(b.division_name)));
+}
+
+function closeFinalDialog() {
+  const overlay = document.getElementById('liveFinalOverlay');
+  if (overlay) overlay.hidden = true;
+}
+
+function openFinalDialog() {
+  if (!ctx.canEdit || !ctx.state) return;
+  cancelPendingBreak({ silent: true });
+  hideContextMenu();
+  const overlay = document.getElementById('liveFinalOverlay');
+  const select = document.getElementById('liveFinalDivisionSelect');
+  if (!overlay || !select) return;
+  const choices = finalDivisionChoices();
+  if (!choices.length) {
+    showToast('No divisions to add a final for.', true);
+    return;
+  }
+  select.innerHTML = choices.map((entry) => (
+    `<option value="${escapeHtml(entry.id)}">${escapeHtml(entry.division_name)}</option>`
+  )).join('');
+  overlay.hidden = false;
+  select.focus();
+}
+
+function beginPendingFinal() {
+  const select = document.getElementById('liveFinalDivisionSelect');
+  const entry = catalogEntry(select?.value);
+  const name = String(entry?.division_name || '').trim();
+  if (!name) {
+    showToast('Select a division.', true);
+    return;
+  }
+  closeFinalDialog();
+  ctx.pendingBreak = {
+    allRings: false,
+    duration: DEFAULT_FINAL_MINUTES,
+    label: `${name} - Final`
+  };
+  syncPendingBreakUi();
+  showToast(isScratchPadVisible()
+    ? `Click a ring or the scratch pad to place ${name} - Final.`
+    : `Tap a ring to place ${name} - Final.`);
 }
 
 function sendToScratch(ids) {
@@ -1018,10 +1144,11 @@ function ringDayBlocks(dayIndex, ringIndex, excludeId = null) {
     if (excludeId != null && String(id) === String(excludeId)) return;
     if (Number(placement.day_index || 0) !== Number(dayIndex)) return;
     if (Number(placement.ring_index || 0) !== Number(ringIndex)) return;
-    const entry = catalogEntry(id);
+    const entry = scheduleEntry(id);
     if (!entry) return;
+    if (!placementPoolId(id) && isDivisionSplit(entry.id, sched)) return;
     const start = Number(placement.start_offset_minutes || 0);
-    const duration = displayDuration(entry, sched);
+    const duration = displayDuration(entry, sched, id);
     blocks.push({
       id: String(id),
       kind: 'division',
@@ -1117,7 +1244,7 @@ function placeBlockAt(id, dayIndex, ringIndex, startOffsetMinutes) {
   const sched = ctx.state;
   if (!sched) return false;
   const breakBlock = sched.breaks?.[String(id)] || null;
-  const entry = breakBlock ? null : catalogEntry(id);
+  const entry = breakBlock ? null : scheduleEntry(id);
   if (!breakBlock && !entry) return false;
 
   const days = scheduleDays(sched);
@@ -1125,7 +1252,7 @@ function placeBlockAt(id, dayIndex, ringIndex, startOffsetMinutes) {
   if (!day) return false;
   const windowMins = dayWindowMinutes(day);
   const ringCount = scheduleRingCount(sched);
-  const duration = breakBlock ? breakDuration(breakBlock) : displayDuration(entry, sched);
+  const duration = breakBlock ? breakDuration(breakBlock) : displayDuration(entry, sched, id);
   if (duration <= 0) {
     showToast(breakBlock ? 'Break has no duration.' : 'Division has no duration to place.', true);
     return false;
@@ -1174,16 +1301,17 @@ function placeFromScratchAt(id, dayIndex, ringIndex, startOffsetMinutes) {
 
 function setMatchDurationForTargetTotal(id, targetMinutes) {
   const sched = ctx.state;
-  const entry = catalogEntry(id);
+  const entry = scheduleEntry(id);
   if (!sched || !entry) return;
-  const mc = Math.max(1, matchCount(entry));
+  const divisionId = String(entry.id);
+  const mc = Math.max(1, scheduleMatchCount(entry, id));
   const target = Math.max(SLOT, targetMinutes);
   if (!sched.match_durations) sched.match_durations = {};
   if (!sched.buffer_durations) sched.buffer_durations = {};
-  if (sched.buffer_durations[id] == null) sched.buffer_durations[id] = DEFAULT_BUFFER;
-  const buffer = Number(sched.buffer_durations[id] || 0) || 0;
+  if (sched.buffer_durations[divisionId] == null) sched.buffer_durations[divisionId] = DEFAULT_BUFFER;
+  const buffer = Number(sched.buffer_durations[divisionId] || 0) || 0;
   const matchNeeded = Math.max(0, (target / mc) - buffer);
-  sched.match_durations[id] = Math.round(matchNeeded * 1000) / 1000;
+  sched.match_durations[divisionId] = Math.round(matchNeeded * 1000) / 1000;
 }
 
 function durationAdjustToast(slotDelta, kind) {
@@ -1219,10 +1347,10 @@ function adjustDurationSlots(id, slotDelta) {
     return;
   }
 
-  const entry = catalogEntry(id);
+  const entry = scheduleEntry(id);
   if (!entry || !sched.placements?.[id]) return;
 
-  const current = displayDuration(entry, sched);
+  const current = displayDuration(entry, sched, id);
   const target = Math.max(SLOT, current + slotDelta * SLOT);
   if (target === current) return;
 
@@ -1243,6 +1371,109 @@ function adjustDurationSlots(id, slotDelta) {
   markDirty();
   renderViewer();
   showToast(durationAdjustToast(slotDelta, 'division'));
+}
+
+function splitPremierLeaguePools(rawId) {
+  const sched = ctx.state;
+  const entry = scheduleEntry(rawId);
+  if (!sched || !entry || !isPremierLeagueEntry(entry)) return;
+  const divisionId = String(entry.id);
+  const pools = premierPools(entry).map((pool) => String(pool.pool_id || '')).filter(Boolean);
+  if (pools.length < 2) return;
+  sched.pool_splits = sched.pool_splits || {};
+  sched.pool_splits[divisionId] = pools;
+  sched.placements = sched.placements || {};
+  sched.scratch_ids = (sched.scratch_ids || []).map(String);
+  const parentPlacement = sched.placements[divisionId] || null;
+  const parentScratched = sched.scratch_ids.includes(divisionId);
+  delete sched.placements[divisionId];
+  sched.scratch_ids = sched.scratch_ids.filter((id) => id !== divisionId);
+  let cursor = parentPlacement ? Number(parentPlacement.start_offset_minutes || 0) : 0;
+  pools.forEach((poolId) => {
+    const key = poolPlacementKey(divisionId, poolId);
+    if (parentPlacement && !parentScratched) {
+      const duration = displayDuration(entry, sched, key);
+      sched.placements[key] = {
+        day_index: Number(parentPlacement.day_index || 0),
+        ring_index: Number(parentPlacement.ring_index || 0),
+        start_offset_minutes: cursor
+      };
+      cursor += duration;
+    } else if (!sched.scratch_ids.includes(key)) {
+      sched.scratch_ids.push(key);
+    }
+  });
+  normalizeAllOverlaps();
+  markDirty();
+  renderViewer();
+  showToast('Split into pool tiles.');
+}
+
+function mergePremierLeaguePools(rawId) {
+  const sched = ctx.state;
+  const entry = scheduleEntry(rawId);
+  if (!sched || !entry) return;
+  const divisionId = String(entry.id);
+  const pools = (sched.pool_splits && sched.pool_splits[divisionId]) || [];
+  const keys = pools.map((poolId) => poolPlacementKey(divisionId, poolId));
+  const placed = keys
+    .map((key) => ({ key, placement: sched.placements?.[key] }))
+    .filter((item) => item.placement);
+  keys.forEach((key) => {
+    if (sched.placements) delete sched.placements[key];
+  });
+  sched.scratch_ids = (sched.scratch_ids || []).map(String).filter((id) => !keys.includes(id) && id !== divisionId);
+  if (placed.length) {
+    const first = placed[0].placement;
+    sched.placements[divisionId] = {
+      day_index: Number(first.day_index || 0),
+      ring_index: Number(first.ring_index || 0),
+      start_offset_minutes: Number(first.start_offset_minutes || 0)
+    };
+  } else {
+    sched.scratch_ids.push(divisionId);
+  }
+  if (sched.pool_splits) delete sched.pool_splits[divisionId];
+  normalizeAllOverlaps();
+  markDirty();
+  renderViewer();
+  showToast('Merged pool tiles.');
+}
+
+function normalizePoolSplits(sched) {
+  if (!sched) return;
+  sched.pool_splits = sched.pool_splits && typeof sched.pool_splits === 'object' ? sched.pool_splits : {};
+  Object.entries(sched.pool_splits).forEach(([divisionId, pools]) => {
+    if (!Array.isArray(pools) || pools.length < 2) {
+      delete sched.pool_splits[divisionId];
+      return;
+    }
+    const parent = sched.placements?.[divisionId];
+    if (parent) {
+      delete sched.placements[divisionId];
+      let cursor = Number(parent.start_offset_minutes || 0);
+      pools.forEach((poolId) => {
+        const key = poolPlacementKey(divisionId, poolId);
+        if (sched.placements[key]) return;
+        const entry = catalogEntry(divisionId);
+        const duration = entry ? displayDuration(entry, sched, key) : SLOT;
+        sched.placements[key] = {
+          day_index: Number(parent.day_index || 0),
+          ring_index: Number(parent.ring_index || 0),
+          start_offset_minutes: cursor
+        };
+        cursor += duration;
+      });
+    }
+    const parentScratched = (sched.scratch_ids || []).some((id) => String(id) === String(divisionId));
+    sched.scratch_ids = (sched.scratch_ids || []).filter((id) => String(id) !== String(divisionId));
+    if (parentScratched) {
+      pools.forEach((poolId) => {
+        const key = poolPlacementKey(divisionId, poolId);
+        if (!sched.placements?.[key] && !sched.scratch_ids.includes(key)) sched.scratch_ids.push(key);
+      });
+    }
+  });
 }
 
 function hideContextMenu() {
@@ -1267,6 +1498,13 @@ function showContextMenu(x, y, id) {
   menu.style.top = `${Math.max(pad, top)}px`;
   const deleteBtn = document.getElementById('liveContextDeleteBreak');
   if (deleteBtn) deleteBtn.hidden = !isBreakId(id);
+  const splitBtn = document.getElementById('liveContextSplitPools');
+  const mergeBtn = document.getElementById('liveContextMergePools');
+  const entry = scheduleEntry(id);
+  const canPool = Boolean(entry && isPremierLeagueEntry(entry) && !isBreakId(id));
+  const split = canPool && isDivisionSplit(entry.id);
+  if (splitBtn) splitBtn.hidden = !canPool || split;
+  if (mergeBtn) mergeBtn.hidden = !canPool || !split;
   document.querySelectorAll('#liveBoard .da-schedule-block.is-selected').forEach((el) => {
     el.classList.remove('is-selected');
   });
@@ -1287,14 +1525,15 @@ function dayTimelineHtml(sched, dayIndex) {
     if (Number(placement.day_index || 0) !== Number(dayIndex)) return;
     const ring = Number(placement.ring_index || 0);
     if (ring < 0 || ring >= ringCount) return;
-    const entry = catalogEntry(id);
+    const entry = scheduleEntry(id);
     if (!entry) return;
+    if (!placementPoolId(id) && isDivisionSplit(entry.id, sched)) return;
     const start = Number(placement.start_offset_minutes || 0);
-    const duration = displayDuration(entry, sched);
+    const duration = displayDuration(entry, sched, id);
     byRing[ring].push({
       id,
       kind: 'division',
-      name: entry.division_name,
+      name: scheduleBlockName(id, entry),
       start,
       end: start + duration,
       duration
@@ -1349,13 +1588,13 @@ function dayTimelineHtml(sched, dayIndex) {
             const heightSlots = Math.max(1, block.duration / SLOT);
             const selected = ctx.canEdit && ctx.selectedId === String(block.id) ? 'is-selected' : '';
             const breakClass = block.kind === 'break' ? 'is-break' : '';
-            const statusClass = block.kind !== 'break' ? divisionStatusClass(block.id) : '';
+            const statusClass = block.kind !== 'break' ? divisionStatusClass(placementDivisionId(block.id)) : '';
             const compactClass = block.kind !== 'break' && heightSlots === 1 ? 'is-compact' : '';
             return `<div class="da-schedule-block ${selected} ${breakClass} ${statusClass} ${compactClass}" data-id="${escapeHtml(block.id)}" data-kind="${escapeHtml(block.kind || 'division')}" data-slots="${heightSlots}" draggable="${draggable}"
               style="top:calc(${topSlots} * var(--da-sched-slot-h)); height:calc(${heightSlots} * var(--da-sched-slot-h) - 2px);">
-              ${divisionCompleteMark(block.id)}
-              <strong class="da-schedule-block-name" title="${escapeHtml(block.name)}">${escapeHtml(block.name)}</strong>
+              ${divisionCompleteMark(placementDivisionId(block.id))}
               ${compactClass ? '' : `<span class="da-schedule-block-time">${fmtClock(startAbs, block.start)}–${fmtClock(startAbs, block.end)}</span>`}
+              <strong class="da-schedule-block-name" title="${escapeHtml(block.name)}">${escapeHtml(block.name)}</strong>
             </div>`;
           }).join('')}
         </div>
@@ -1395,11 +1634,48 @@ function renderBoard() {
   }
 }
 
+function applyScheduleBlockTextLayout(nameEl, timeEl, slots) {
+  const hideTime = slots === 1;
+  nameEl.style.flex = '0 1 auto';
+  nameEl.style.width = '100%';
+  nameEl.style.maxWidth = '100%';
+  nameEl.style.minWidth = '0';
+  nameEl.style.minHeight = '0';
+  nameEl.style.display = 'block';
+  nameEl.style.lineHeight = '1.15';
+  nameEl.style.overflow = 'hidden';
+  nameEl.style.overflowWrap = 'normal';
+  nameEl.style.wordBreak = 'normal';
+  nameEl.style.hyphens = 'none';
+  nameEl.style.textAlign = 'center';
+  nameEl.style.whiteSpace = hideTime ? 'nowrap' : 'normal';
+  nameEl.style.textOverflow = 'ellipsis';
+  if (!timeEl) return;
+  timeEl.style.flexShrink = '0';
+  timeEl.style.marginTop = '0';
+  timeEl.style.overflow = 'hidden';
+  timeEl.style.textOverflow = 'ellipsis';
+  timeEl.style.whiteSpace = 'nowrap';
+  timeEl.style.textAlign = 'center';
+}
+
+function scheduleBlockTextOverflows(block, nameEl, timeEl) {
+  if (block.scrollHeight > block.clientHeight + 1) return true;
+  if (nameEl.scrollHeight > nameEl.clientHeight + 1) return true;
+  if (nameEl.scrollWidth > nameEl.clientWidth + 1) return true;
+  if (timeEl && timeEl.scrollWidth > timeEl.clientWidth + 1) return true;
+  return false;
+}
+
 function fitDivisionBlockText(root) {
-  const blocks = root?.querySelectorAll('.da-schedule-block') || [];
+  const blocks = Array.from(root?.querySelectorAll('.da-schedule-block') || []);
   if (!blocks.length) return;
 
   const toolMode = isToolMode();
+  const minName = toolMode ? 8 : 9;
+  const minTime = toolMode ? 7 : 8;
+  const maxName = toolMode ? 16 : 18;
+  const maxTime = toolMode ? 13 : 14;
 
   const fitSize = (lo, hi, test, overflows) => {
     let best = lo;
@@ -1417,105 +1693,57 @@ function fitDivisionBlockText(root) {
     return best;
   };
 
+  const divisionBlocks = [];
   blocks.forEach((block) => {
     const nameEl = block.querySelector('.da-schedule-block-name') || block.querySelector('strong');
     const timeEl = block.querySelector('.da-schedule-block-time');
     if (!nameEl) return;
-
     const slots = Math.max(1, Number(block.getAttribute('data-slots')) || 1);
-    const isBreak = block.classList.contains('is-break');
-    const hideTime = !isBreak && slots === 1;
-    const blockH = Math.max(1, block.clientHeight);
-    const blockW = Math.max(1, block.clientWidth);
-    const blockStyle = getComputedStyle(block);
-    const padX = (parseFloat(blockStyle.paddingLeft) || 0) + (parseFloat(blockStyle.paddingRight) || 0);
-    const padY = (parseFloat(blockStyle.paddingTop) || 0) + (parseFloat(blockStyle.paddingBottom) || 0);
-    const availW = Math.max(1, blockW - padX);
-    const availH = Math.max(1, blockH - padY);
-    const allowWrap = slots >= 2;
-    const minName = hideTime ? 5 : (toolMode && slots <= 1 ? 6 : (toolMode && slots <= 2 ? 7 : 8));
-    const minTime = Math.max(6, minName - 1);
-
-    if (hideTime || !timeEl) {
-      const maxName = Math.max(
-        minName,
-        Math.min(availH * 0.95, availW * 0.45, toolMode ? 12 : 16)
-      );
-
-      nameEl.style.flex = '0 1 auto';
-      nameEl.style.width = '100%';
-      nameEl.style.maxWidth = '100%';
-      nameEl.style.minWidth = '0';
-      nameEl.style.minHeight = '0';
-      nameEl.style.display = 'block';
-      nameEl.style.lineHeight = '1';
-      nameEl.style.overflow = 'hidden';
-      nameEl.style.overflowWrap = 'normal';
-      nameEl.style.wordBreak = 'normal';
-      nameEl.style.whiteSpace = 'nowrap';
-      nameEl.style.textAlign = 'center';
-      nameEl.style.textOverflow = 'clip';
-
-      const applyName = (size) => {
-        nameEl.style.fontSize = `${Math.max(minName, size)}px`;
-      };
-
-      const compactOverflows = () => (
-        nameEl.scrollWidth > nameEl.clientWidth + 1
-        || nameEl.scrollHeight > availH + 1
-        || block.scrollHeight > block.clientHeight + 1
-      );
-
-      const bestName = fitSize(minName, maxName, applyName, compactOverflows);
-      applyName(bestName);
-      nameEl.style.textOverflow = compactOverflows() ? 'ellipsis' : 'clip';
-      return;
+    applyScheduleBlockTextLayout(nameEl, timeEl, slots);
+    if (!block.classList.contains('is-break')) {
+      divisionBlocks.push({ block, nameEl, timeEl, slots });
     }
+  });
 
-    const timeReserve = Math.min(blockH * 0.34, (toolMode ? 16 : 20) * SCHEDULE_BLOCK_TEXT_SCALE);
-    const nameAreaH = Math.max(8, blockH - timeReserve - 4);
-    let maxName = Math.min(
-      (toolMode ? 22 : 28) * SCHEDULE_BLOCK_TEXT_SCALE,
-      nameAreaH / (allowWrap ? 2.1 : 1.08),
-      blockW / (allowWrap ? 3.8 : 2.4)
-    );
-    maxName = Math.max(minName, maxName);
-    const maxTime = Math.max(
-      minTime,
-      Math.min(maxName * (isBreak ? 0.85 : 0.95), blockW / 6.2, timeReserve)
-    );
+  let sharedName = maxName;
+  let sharedTime = maxTime;
+  divisionBlocks.forEach((item) => {
+    if (item.timeEl && item.slots !== 1) item.timeEl.style.fontSize = `${minTime}px`;
+    const nameFits = fitSize(minName, maxName, (size) => {
+      item.nameEl.style.fontSize = `${size}px`;
+    }, () => scheduleBlockTextOverflows(item.block, item.nameEl, item.slots === 1 ? null : item.timeEl));
+    sharedName = Math.min(sharedName, nameFits);
+    if (item.timeEl && item.slots !== 1) {
+      const timeFits = fitSize(minTime, maxTime, (size) => {
+        item.timeEl.style.fontSize = `${size}px`;
+      }, () => scheduleBlockTextOverflows(item.block, item.nameEl, item.timeEl));
+      sharedTime = Math.min(sharedTime, timeFits);
+    }
+  });
 
-    nameEl.style.flex = '0 1 auto';
-    nameEl.style.minHeight = '0';
-    nameEl.style.display = 'block';
-    nameEl.style.overflow = 'visible';
-    nameEl.style.textOverflow = 'clip';
-    nameEl.style.overflowWrap = allowWrap ? 'break-word' : 'normal';
-    nameEl.style.wordBreak = 'normal';
-    nameEl.style.whiteSpace = allowWrap ? 'normal' : 'nowrap';
-    nameEl.style.webkitLineClamp = 'unset';
-    nameEl.style.webkitBoxOrient = '';
-    timeEl.style.flexShrink = '0';
-    timeEl.style.marginTop = 'auto';
-    timeEl.style.overflow = 'visible';
-    timeEl.style.textOverflow = 'clip';
-    timeEl.style.whiteSpace = 'nowrap';
+  divisionBlocks.forEach((item) => {
+    item.nameEl.style.fontSize = `${sharedName}px`;
+    if (item.timeEl && item.slots !== 1) item.timeEl.style.fontSize = `${sharedTime}px`;
+    if (scheduleBlockTextOverflows(item.block, item.nameEl, item.slots === 1 ? null : item.timeEl)) {
+      item.nameEl.style.textOverflow = 'ellipsis';
+    }
+  });
 
-    const overflows = () => (
-      block.scrollHeight > block.clientHeight + 1
-      || nameEl.scrollHeight > nameEl.clientHeight + 1
-      || (!allowWrap && nameEl.scrollWidth > nameEl.clientWidth + 1)
-      || timeEl.scrollWidth > timeEl.clientWidth + 1
-    );
-
-    const apply = (namePx, timePx) => {
-      nameEl.style.fontSize = `${Math.max(minName, namePx)}px`;
-      timeEl.style.fontSize = `${Math.max(minTime, timePx)}px`;
-    };
-
-    const bestName = fitSize(minName, maxName, (size) => apply(size, minTime), overflows);
-    const bestTime = fitSize(minTime, maxTime, (size) => apply(bestName, size), overflows);
-    apply(bestName, bestTime);
+  blocks.filter((block) => block.classList.contains('is-break')).forEach((block) => {
+    const nameEl = block.querySelector('.da-schedule-block-name') || block.querySelector('strong');
+    const timeEl = block.querySelector('.da-schedule-block-time');
+    if (!nameEl) return;
+    const slots = Math.max(1, Number(block.getAttribute('data-slots')) || 1);
+    const nameFits = fitSize(minName, maxName, (size) => {
+      nameEl.style.fontSize = `${size}px`;
+    }, () => scheduleBlockTextOverflows(block, nameEl, slots === 1 ? null : timeEl));
+    nameEl.style.fontSize = `${nameFits}px`;
+    if (timeEl && slots !== 1) {
+      const timeFits = fitSize(minTime, maxTime, (size) => {
+        timeEl.style.fontSize = `${size}px`;
+      }, () => scheduleBlockTextOverflows(block, nameEl, timeEl));
+      timeEl.style.fontSize = `${timeFits}px`;
+    }
   });
 }
 
@@ -1549,20 +1777,20 @@ function renderScratch() {
   list.innerHTML = ids.map((id) => {
     const br = ctx.state?.breaks?.[String(id)] || null;
     const isBreak = Boolean(br);
-    const entry = isBreak ? null : catalogEntry(id);
+    const entry = isBreak ? null : scheduleEntry(id);
     const name = isBreak
       ? (String(br.label || '').trim() || (br.all_rings ? 'Break · all rings' : 'Break'))
-      : (entry?.division_name || id);
-    const duration = isBreak ? breakDuration(br) : (entry ? displayDuration(entry, ctx.state) : SLOT);
+      : (entry ? scheduleBlockName(id, entry) : id);
+    const duration = isBreak ? breakDuration(br) : (entry ? displayDuration(entry, ctx.state, id) : SLOT);
     const heightSlots = Math.max(1, (duration || SLOT) / SLOT);
     const heightPx = Math.max(slotH - 2, heightSlots * slotH - 2);
     const selected = ctx.selectedId === String(id) ? 'selected' : '';
     const minsLabel = isBreak && duration > 0 ? `${duration} min` : '';
     const kind = isBreak ? 'break' : 'division';
-    const statusClass = !isBreak ? divisionStatusClass(id) : '';
+    const statusClass = !isBreak ? divisionStatusClass(placementDivisionId(id)) : '';
     return `<li class="live-scratch-item ${selected} ${isBreak ? 'is-break' : ''} ${statusClass}" data-id="${escapeHtml(id)}" data-kind="${kind}" data-slots="${heightSlots}"
       draggable="true" style="height:${heightPx}px; min-height:${heightPx}px;">
-      ${divisionCompleteMark(id)}
+      ${divisionCompleteMark(isBreak ? id : placementDivisionId(id))}
       <strong title="${escapeHtml(name)}">${escapeHtml(name)}</strong>
       ${minsLabel ? `<span>${escapeHtml(minsLabel)}</span>` : ''}
     </li>`;
@@ -1605,6 +1833,7 @@ function clampLocalScheduleBounds() {
   sched.placements = sched.placements || {};
   sched.breaks = sched.breaks || {};
   sched.scratch_ids = Array.isArray(sched.scratch_ids) ? sched.scratch_ids.map(String) : [];
+  normalizePoolSplits(sched);
   Object.entries(sched.placements).forEach(([id, placement]) => {
     const dayIndex = Number(placement?.day_index || 0);
     const ringIndex = Number(placement?.ring_index || 0);
@@ -1982,6 +2211,7 @@ async function autoFillSchedule(packMode = 'standard') {
     }
   );
   ctx.state = result.state;
+  clampLocalScheduleBounds();
   markDirty();
   renderViewer();
   const modeLabel = mode === 'patterns_then_sparring'
@@ -2695,10 +2925,17 @@ function bindContextMenu() {
       adjustDurationSlots(id, action === 'longer' ? slots : -slots);
     }
     else if (action === 'delete-break' && isBreakId(id)) {
+      const finalLabel = String(ctx.state?.breaks?.[String(id)]?.label || '');
       removeBreak(id);
       markDirty();
       renderViewer();
-      showToast('Break deleted.');
+      showToast(finalLabel.endsWith(' - Final') ? 'Final deleted.' : 'Break deleted.');
+    }
+    else if (action === 'split-pools') {
+      splitPremierLeaguePools(id);
+    }
+    else if (action === 'merge-pools') {
+      mergePremierLeaguePools(id);
     }
     hideContextMenu();
   });
@@ -2713,6 +2950,7 @@ function bindContextMenu() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       hideContextMenu();
+      closeFinalDialog();
       cancelPendingBreak();
     }
   });
@@ -2805,6 +3043,20 @@ function bindViewerEvents() {
     beginPendingBreak(true);
   });
 
+  document.getElementById('liveAddFinalBtn')?.addEventListener('click', () => {
+    if (ctx.pendingBreak?.label) {
+      cancelPendingBreak();
+      return;
+    }
+    openFinalDialog();
+  });
+
+  document.getElementById('liveFinalCancelBtn')?.addEventListener('click', closeFinalDialog);
+  document.getElementById('liveFinalOkBtn')?.addEventListener('click', beginPendingFinal);
+  document.getElementById('liveFinalOverlay')?.addEventListener('click', (e) => {
+    if (e.target.id === 'liveFinalOverlay') closeFinalDialog();
+  });
+
   document.getElementById('liveAutoFillBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     toggleAutoFillMenu();
@@ -2844,9 +3096,10 @@ function bindViewerEvents() {
     if (!block || ctx.suppressBlockClick) return;
     if ((block.getAttribute('data-kind') || 'division') === 'break') return;
 
-    const divisionId = block.getAttribute('data-id');
+    const blockId = block.getAttribute('data-id');
+    const divisionId = placementDivisionId(blockId);
     if (isToolMode() && ctx.canEdit) {
-      ctx.selectedId = divisionId;
+      ctx.selectedId = blockId;
       renderBoard();
     }
     openDivisionModal(divisionId);
@@ -2876,7 +3129,7 @@ function bindViewerEvents() {
     const kind = item.getAttribute('data-kind') || 'division';
     ctx.selectedId = id;
     renderViewer();
-    if (kind !== 'break') openDivisionModal(id);
+    if (kind !== 'break') openDivisionModal(placementDivisionId(id));
   });
 
   document.getElementById('liveSaveBtn')?.addEventListener('click', async () => {

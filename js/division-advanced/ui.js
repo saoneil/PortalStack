@@ -1,6 +1,6 @@
 import { apiFetch } from './api.js';
 import { state } from './state.js';
-import { applyCombineToTarget, divisionTitleFromSpec } from './merge-division.js';
+import { applyCombineToTarget, divisionTitleFromSpec, leafSpecFromAthletes, addHeightToDuplicateDivisionNames, divisionHeightTitlePart } from './merge-division.js';
 import {
   buildMoveTargetOptions,
   findLeafByDivisionId,
@@ -155,6 +155,32 @@ export function setBusy(button, busy) {
   if (!button) return;
   button.disabled = busy;
   button.dataset.busy = busy ? '1' : '';
+}
+
+export function athleteDisplayName(athlete) {
+  if (!athlete) return '';
+  const first = String(athlete.first_name || '').trim();
+  const last = String(athlete.last_name || '').trim();
+  const team = String(athlete.club || athlete.team || athlete.team_name_or_country || '').trim();
+  if (last && team && first && first.toLowerCase() === team.toLowerCase()) {
+    return last.replace(/^\(|\)$/g, '').trim() || String(athlete.name || '').trim();
+  }
+  const full = `${first} ${last}`.trim();
+  return full || String(athlete.name || '').trim();
+}
+
+export function fullNameForStoredLabel(label, athletes) {
+  const text = String(label || '').trim();
+  if (!text || text === 'BYE' || text === 'TBD' || text.startsWith('Winner of ') || text.startsWith('Loser of ')) {
+    return text;
+  }
+  const parts = text.split(' | ');
+  const storedName = parts[0];
+  const matches = (athletes || []).filter((athlete) => String(athlete.name || '').trim() === storedName);
+  if (matches.length !== 1) return text;
+  const full = athleteDisplayName(matches[0]);
+  if (!full || full === storedName) return text;
+  return parts.length > 1 ? `${full} | ${parts.slice(1).join(' | ')}` : full;
 }
 
 export function escapeHtml(text) {
@@ -316,18 +342,262 @@ export function applyDescriptiveDivisionNames(leaves = state.leaves) {
   leaves.forEach((leaf) => {
     leaf.division_name = divisionTitleFromSpec(leaf);
   });
+  addHeightToDuplicateDivisionNames(leaves);
   return leaves.length;
 }
 
-function normalizeLeafDivisionNames(leaves) {
-  return (leaves || []).map((leaf) => {
-    if (String(leaf.division_name || '').trim()) return leaf;
-    return { ...leaf, division_name: divisionTitleFromSpec(leaf) };
+function heightPartForDraw(entry, leaf) {
+  const fromLeaf = divisionHeightTitlePart(leaf || entry);
+  if (fromLeaf) return fromLeaf;
+  const heights = (entry?.athletes || [])
+    .map((athlete) => (athlete?.height_cm != null ? Number(athlete.height_cm) : null))
+    .filter((n) => n != null && Number.isFinite(n));
+  if (!heights.length) return '';
+  return divisionHeightTitlePart({
+    height_min: Math.min(...heights),
+    height_max: Math.max(...heights)
   });
+}
+
+function disambiguateDrawNamesByHeight(entries) {
+  const groups = new Map();
+  (entries || []).forEach((entry) => {
+    const name = String(entry.division_name || '').trim();
+    if (!name) return;
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(entry);
+  });
+  groups.forEach((group, base) => {
+    if (group.length < 2) return;
+    const used = new Set();
+    group.forEach((entry) => {
+      const leaf = (state.leaves || []).find((item) => (
+        !used.has(item) && String(item.division_name || '').trim() === base
+      )) || null;
+      if (leaf) used.add(leaf);
+      const height = heightPartForDraw(entry, leaf);
+      if (!height) return;
+      const next = `${base} - ${height}`;
+      if (leaf) leaf.division_name = next;
+      setDrawDivisionName(entry, next);
+    });
+  });
+}
+
+function normalizeLeafDivisionNames(leaves) {
+  const generated = new Set();
+  const filled = (leaves || []).map((leaf) => {
+    if (String(leaf.division_name || '').trim()) return leaf;
+    const next = { ...leaf, division_name: divisionTitleFromSpec(leaf) };
+    generated.add(next);
+    return next;
+  });
+  filled.forEach((leaf) => {
+    if (!generated.has(leaf)) return;
+    const base = String(leaf.division_name || '').trim();
+    const clash = filled.some((other) => other !== leaf && String(other.division_name || '').trim() === base);
+    if (!clash) return;
+    const height = divisionHeightTitlePart(leaf);
+    if (height) leaf.division_name = `${base} - ${height}`;
+  });
+  return filled;
 }
 
 export function fillMissingDescriptiveDivisionNames(leaves) {
   return normalizeLeafDivisionNames(leaves);
+}
+
+const SIMPLE_DIVISION_LABELS = {
+  individual_patterns: 'Patterns',
+  individual_sparring: 'Sparring',
+  individual_special_technique: 'Special Technique',
+  individual_power_test: 'Power Test',
+  team_patterns: 'Team Patterns',
+  team_sparring: 'Team Sparring',
+  team_special_technique: 'Team Special Technique',
+  team_power_test: 'Team Power Test',
+  pre_arranged_sparring: 'Pre-Arranged Sparring'
+};
+
+function drawHasAthletes(entry) {
+  if (Number(entry?.athlete_count || 0) > 0) return true;
+  if (Array.isArray(entry?.athlete_indices) && entry.athlete_indices.length) return true;
+  return Array.isArray(entry?.athletes) && entry.athletes.length > 0;
+}
+
+function namedDraws() {
+  return (state.drawsState?.catalog || []).filter(drawHasAthletes);
+}
+
+function takeLeafByName(oldName, used) {
+  const name = String(oldName || '').trim();
+  const leaf = (state.leaves || []).find((item) => (
+    !used.has(item) && String(item.division_name || '').trim() === name
+  ));
+  if (leaf) used.add(leaf);
+  return leaf || null;
+}
+
+function setDrawDivisionName(entry, newName) {
+  entry.division_name = newName;
+  if (entry.json_data && typeof entry.json_data === 'object') {
+    entry.json_data.division_name = newName;
+  }
+  entry.draw_dirty = true;
+}
+
+function applySpecToLeaf(leaf, spec) {
+  if (!leaf || !spec) return;
+  leaf.event_key = spec.event_key || leaf.event_key;
+  leaf.gender = spec.gender;
+  leaf.age_min = spec.age_min;
+  leaf.age_max = spec.age_max;
+  leaf.rank_min = spec.rank_min;
+  leaf.rank_max = spec.rank_max;
+  leaf.weight_class = spec.weight_class;
+  leaf.weight_min = spec.weight_min;
+  leaf.weight_max = spec.weight_max;
+  leaf.height_class = spec.height_class;
+  leaf.height_min = spec.height_min;
+  leaf.height_max = spec.height_max;
+}
+
+export function applySimpleDrawNames() {
+  const draws = namedDraws();
+  if (!draws.length) return 0;
+  const counters = {};
+  const used = new Set();
+  draws.forEach((entry) => {
+    const eventKey = String(entry.event_key || '').trim();
+    const label = SIMPLE_DIVISION_LABELS[eventKey] || 'Division';
+    counters[eventKey] = (counters[eventKey] || 0) + 1;
+    const oldName = entry.division_name;
+    const newName = `${label} ${counters[eventKey]}`;
+    const leaf = takeLeafByName(oldName, used);
+    if (leaf) leaf.division_name = newName;
+    setDrawDivisionName(entry, newName);
+  });
+  return draws.length;
+}
+
+function isTeamAthlete(athlete) {
+  const first = String(athlete?.first_name || '').trim();
+  const last = String(athlete?.last_name || '').trim();
+  const team = String(athlete?.team || athlete?.club || athlete?.team_name_or_country || '').trim();
+  if (/^\([^)]+\)$/.test(last) || last.includes(',')) return true;
+  return Boolean(team && first && first.toLowerCase() === team.toLowerCase() && last.includes(','));
+}
+
+function rosterTokensFromAthlete(athlete) {
+  let raw = String(athlete?.last_name || '').trim();
+  const wrapped = /^\(([^)]+)\)$/.exec(raw);
+  if (wrapped) raw = wrapped[1].trim();
+  if (!raw) return [];
+  return raw.split(',').map((part) => part.trim()).filter(Boolean);
+}
+
+function athleteAgeYears(athlete) {
+  if (athlete?.age != null && Number.isFinite(Number(athlete.age))) return Number(athlete.age);
+  return null;
+}
+
+function genderCode(value) {
+  const text = String(value || '').trim().toUpperCase();
+  if (text === 'F' || text === 'FEMALE') return 'F';
+  if (text === 'M' || text === 'MALE') return 'M';
+  return '';
+}
+
+function rosterCandidates(token, people, gender) {
+  const last = String(token || '').trim().toLowerCase();
+  let candidates = people.filter((person) => String(person?.last_name || '').trim().toLowerCase() === last);
+  const want = genderCode(gender);
+  if (want && candidates.length > 1) {
+    const gendered = candidates.filter((person) => genderCode(person.gender) === want);
+    if (gendered.length) candidates = gendered;
+  }
+  return candidates;
+}
+
+function resolveRosterMember(token, people, gender, roster, useTeammates) {
+  let candidates = rosterCandidates(token, people, gender);
+  if (candidates.length <= 1) return candidates;
+  if (useTeammates) {
+    const teammateAges = [];
+    roster.forEach((other) => {
+      if (other === token) return;
+      const mates = resolveRosterMember(other, people, gender, roster, false);
+      if (mates.length !== 1) return;
+      const age = athleteAgeYears(mates[0]);
+      if (age != null) teammateAges.push(age);
+    });
+    if (teammateAges.length) {
+      const sorted = teammateAges.slice().sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      const scored = candidates
+        .map((person) => ({ person, age: athleteAgeYears(person) }))
+        .filter((row) => row.age != null);
+      if (scored.length) {
+        let best = Infinity;
+        scored.forEach((row) => {
+          best = Math.min(best, Math.abs(row.age - median));
+        });
+        const closest = scored.filter((row) => Math.abs(row.age - median) === best);
+        if (closest.length === 1) return [closest[0].person];
+      }
+    }
+  }
+  return candidates;
+}
+
+function agesForAthleteDrawName(drawAthletes, allAthletes, gender) {
+  const people = (Array.isArray(allAthletes) ? allAthletes : []).filter((athlete) => !isTeamAthlete(athlete));
+  const ages = [];
+  (drawAthletes || []).forEach((athlete) => {
+    if (!isTeamAthlete(athlete)) {
+      const age = athleteAgeYears(athlete);
+      if (age != null) ages.push(age);
+      return;
+    }
+    const roster = rosterTokensFromAthlete(athlete);
+    const members = people.length ? people : [];
+    roster.forEach((token) => {
+      const matches = resolveRosterMember(token, members, gender, roster, true);
+      matches.forEach((member) => {
+        const age = athleteAgeYears(member);
+        if (age != null) ages.push(age);
+      });
+    });
+  });
+  return ages;
+}
+
+export function applyAthleteDrawNames(allAthletes) {
+  const draws = namedDraws();
+  if (!draws.length) return 0;
+  const used = new Set();
+  let count = 0;
+  draws.forEach((entry) => {
+    const athletes = Array.isArray(entry.athletes) ? entry.athletes : [];
+    if (!athletes.length) return;
+    const spec = leafSpecFromAthletes(athletes, entry.event_key);
+    const oldName = entry.division_name;
+    const leaf = takeLeafByName(oldName, used);
+    if (athletes.some(isTeamAthlete)) {
+      const ages = agesForAthleteDrawName(athletes, allAthletes, leaf?.gender || spec.gender);
+      spec.age_min = ages.length ? Math.min(...ages) : null;
+      spec.age_max = ages.length ? Math.max(...ages) : null;
+    }
+    const titleSource = leaf || { event_key: entry.event_key };
+    applySpecToLeaf(titleSource, spec);
+    const newName = divisionTitleFromSpec(titleSource);
+    if (leaf) leaf.division_name = newName;
+    setDrawDivisionName(entry, newName);
+    count += 1;
+  });
+  disambiguateDrawNamesByHeight(draws);
+  return count;
 }
 
 export function applySimplifiedDivisionNames(leaves = state.leaves) {
@@ -399,7 +669,7 @@ export function renderDivisionsTable() {
 
 function athleteLine(a) {
   const club = a.club || a.team || a.team_name_or_country || '';
-  const bits = [a.name || `${a.first_name || ''} ${a.last_name || ''}`.trim(), club]
+  const bits = [athleteDisplayName(a), club]
     .filter(Boolean);
   return bits.join(' — ');
 }
@@ -742,6 +1012,7 @@ export function moveAthletesBetweenDrawsLocally(fromId, toId, indices) {
     sourceAthletes: sourceAthletesBefore,
     targetAthletes: targetAthletesBefore
   });
+  disambiguateDrawNamesByHeight(state.drawsState?.catalog || []);
 
   const fromType = String(from.division_type || '').trim();
   const toType = String(to.division_type || '').trim();

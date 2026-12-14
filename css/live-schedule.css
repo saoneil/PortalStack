@@ -406,6 +406,20 @@ html.live-tool .live-settings-breaks .da-btn.is-pending {
   color: #041018;
 }
 
+.live-final-division-label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 24px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 16px;
+  text-align: left;
+}
+
+.live-final-division-label .da-select {
+  width: 100%;
+}
+
 html.live-tool.is-placing-break .da-schedule-ring-lane {
   cursor: crosshair;
 }
@@ -1023,7 +1037,7 @@ html.live-viewer .da-schedule-block {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 1px;
+  gap: 10px;
   overflow: hidden;
   min-width: 0;
   cursor: pointer;
@@ -1038,10 +1052,12 @@ html.live-viewer .da-schedule-block .da-schedule-block-name {
   min-width: 0;
   min-height: 0;
   flex: 0 1 auto;
-  overflow: visible;
-  overflow-wrap: break-word;
+  overflow: hidden;
+  overflow-wrap: normal;
   word-break: normal;
+  hyphens: none;
   text-align: center;
+  text-overflow: ellipsis;
 }
 
 html.live-viewer .da-schedule-block[data-slots="1"] strong {
@@ -1055,6 +1071,10 @@ html.live-viewer .da-schedule-block[data-slots]:not([data-slots="1"]) strong {
 html.live-viewer .da-schedule-block[data-slots="1"],
 html.live-viewer .da-schedule-block[data-slots="2"] {
   padding: 1px 5px;
+  gap: 6px;
+}
+
+html.live-viewer .da-schedule-block[data-slots="1"] {
   gap: 0;
 }
 
@@ -1067,7 +1087,7 @@ html.live-viewer .da-schedule-block .da-schedule-block-time {
   line-height: 1.1;
   min-width: 0;
   flex-shrink: 0;
-  margin-top: auto;
+  margin-top: 0;
   overflow: visible;
   white-space: nowrap;
   text-align: center;
@@ -1299,7 +1319,7 @@ html.live-tool .da-schedule-block {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 1px;
+  gap: 10px;
   min-width: 0;
   overflow: hidden;
   cursor: pointer;
@@ -1312,10 +1332,12 @@ html.live-tool .da-schedule-block .da-schedule-block-name {
   line-height: 1.15;
   min-width: 0;
   flex: 0 1 auto;
-  overflow: visible;
-  overflow-wrap: break-word;
+  overflow: hidden;
+  overflow-wrap: normal;
   word-break: normal;
+  hyphens: none;
   text-align: center;
+  text-overflow: ellipsis;
 }
 
 html.live-tool .da-schedule-block[data-slots="1"] strong {
@@ -1332,7 +1354,7 @@ html.live-tool .da-schedule-block .da-schedule-block-time {
   line-height: 1.1;
   min-width: 0;
   flex-shrink: 0;
-  margin-top: auto;
+  margin-top: 0;
   overflow: visible;
   white-space: nowrap;
   text-align: center;
@@ -1364,7 +1386,7 @@ html.live-tool .da-schedule-block.is-compact .da-schedule-block-name {
 
 html.live-tool .da-schedule-block[data-slots="2"] {
   padding: 1px 5px;
-  gap: 0;
+  gap: 6px;
 }
 
 html.live-tool .da-schedule-block.is-break {
@@ -1740,8 +1762,9 @@ html.live-tool .live-viewer-event-name {
     font-size: 16px;
     line-height: 1.15;
     white-space: normal;
-    overflow-wrap: break-word;
+    overflow-wrap: normal;
     word-break: normal;
+    hyphens: none;
     text-align: center;
   }
 
@@ -1823,6 +1846,18 @@ html.live-tool .live-division-modal-head {
 
 html.live-tool .live-division-modal-schedule {
   color: rgba(243, 245, 247, 0.68);
+}
+
+.live-division-modal-pdf {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--live-accent, #0b6e4f);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+html.live-tool .live-division-modal-pdf {
+  color: #7dcea0;
 }
 
 .live-division-modal-title {

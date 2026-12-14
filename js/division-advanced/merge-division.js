@@ -88,6 +88,37 @@ function humanizeRankPhrase(rankUpper) {
   return s.trim();
 }
 
+function beltLabelForTitle(rankMin, rankMax) {
+  const lo = rankMin ? rankIndex(rankMin) : null;
+  const hi = rankMax ? rankIndex(rankMax) : lo;
+  if (lo == null && hi == null) return '';
+  const start = lo == null ? hi : lo;
+  const end = hi == null ? lo : hi;
+  const startBlack = start >= 10;
+  const endBlack = end >= 10;
+  if (startBlack && endBlack) return 'Black Belt';
+  if (!startBlack && !endBlack) return 'Color Belt';
+  return 'Color Belt-Black Belt';
+}
+
+function rankTitlePart(eventKey, rankMin, rankMax) {
+  if (!rankMin && !rankMax) return '';
+  if (String(eventKey || '').startsWith('team_')) {
+    return beltLabelForTitle(rankMin, rankMax);
+  }
+  const rmin = (rankMin || RANK_ORDER[0]).toUpperCase();
+  const rmax = (rankMax || RANK_ORDER[RANK_ORDER.length - 1]).toUpperCase();
+  let rankU = '';
+  if (eventKey === 'individual_sparring' && rmin.includes('DAN') && rmax.includes('DAN')) {
+    rankU = 'BLACK BELT';
+  } else if (rmin === rmax) {
+    rankU = rmin;
+  } else {
+    rankU = `${rmin}-${rmax}`;
+  }
+  return humanizeRankPhrase(rankU);
+}
+
 function divisionTitleFromSpec(leaf) {
   const eventKey = String(leaf.event_key || '').trim();
   const prefix = eventDisplayPrefix(eventKey);
@@ -105,48 +136,56 @@ function divisionTitleFromSpec(leaf) {
 
   const rankMin = String(leaf.rank_min || '').trim();
   const rankMax = String(leaf.rank_max || '').trim();
-  let rankU = '';
-  if (rankMin || rankMax) {
-    const rmin = (rankMin || RANK_ORDER[0]).toUpperCase();
-    const rmax = (rankMax || RANK_ORDER[RANK_ORDER.length - 1]).toUpperCase();
-    if (eventKey === 'individual_sparring' && rmin.includes('DAN') && rmax.includes('DAN')) {
-      rankU = 'BLACK BELT';
-    } else if (rmin === rmax) {
-      rankU = rmin;
-    } else {
-      rankU = `${rmin}-${rmax}`;
+  const rankPart = rankTitlePart(eventKey, rankMin, rankMax);
+
+  const parts = [prefix, ageStr, genderH];
+  if (rankPart) parts.push(rankPart);
+
+  if (eventKey === 'individual_sparring' || eventKey === 'team_sparring' || eventKey === 'pre_arranged_sparring') {
+    const wc = normalizeWeightClass(leaf.weight_class);
+    if (wc) {
+      parts.push(wc.charAt(0).toUpperCase() + wc.slice(1));
+    }
+    const wMin = leaf.weight_min;
+    const wMax = leaf.weight_max;
+    if ((wMin != null || wMax != null) && !wc) {
+      if (wMin != null && wMax != null) parts.push(`${wMin}-${wMax} Kg`);
+      else if (wMin != null) parts.push(`${wMin}+ Kg`);
+      else parts.push(`Up To ${wMax} Kg`);
     }
   }
 
-  const parts = [prefix, ageStr, genderH];
-  if (rankU) parts.push(humanizeRankPhrase(rankU));
-
-  const wc = normalizeWeightClass(leaf.weight_class);
-  if (wc) {
-    parts.push(wc.charAt(0).toUpperCase() + wc.slice(1));
-  }
-  const hc = normalizeHeightClass(leaf.height_class);
-  if (hc) {
-    parts.push(hc.charAt(0).toUpperCase() + hc.slice(1));
-  }
-
-  const wMin = leaf.weight_min;
-  const wMax = leaf.weight_max;
-  if ((wMin != null || wMax != null) && !wc) {
-    if (wMin != null && wMax != null) parts.push(`${wMin}-${wMax} Kg`);
-    else if (wMin != null) parts.push(`${wMin}+ Kg`);
-    else parts.push(`Up To ${wMax} Kg`);
-  }
-
-  const hMin = leaf.height_min;
-  const hMax = leaf.height_max;
-  if ((hMin != null || hMax != null) && !hc) {
-    if (hMin != null && hMax != null) parts.push(`${hMin}-${hMax} Cm`);
-    else if (hMin != null) parts.push(`${hMin}+ Cm`);
-    else parts.push(`Up To ${hMax} Cm`);
-  }
-
   return parts.join(' - ');
+}
+
+function divisionHeightTitlePart(leaf) {
+  const hc = normalizeHeightClass(leaf && leaf.height_class);
+  if (hc) return hc.charAt(0).toUpperCase() + hc.slice(1);
+  const hMin = leaf && leaf.height_min;
+  const hMax = leaf && leaf.height_max;
+  if (hMin == null && hMax == null) return '';
+  if (hMin != null && hMax != null) return `${hMin}-${hMax} Cm`;
+  if (hMin != null) return `${hMin}+ Cm`;
+  return `Up To ${hMax} Cm`;
+}
+
+export function addHeightToDuplicateDivisionNames(leaves) {
+  const list = Array.isArray(leaves) ? leaves : [];
+  const groups = new Map();
+  list.forEach((leaf) => {
+    const base = String(leaf.division_name || divisionTitleFromSpec(leaf)).trim();
+    if (!groups.has(base)) groups.set(base, []);
+    groups.get(base).push(leaf);
+  });
+  groups.forEach((group, base) => {
+    if (group.length < 2) return;
+    group.forEach((leaf) => {
+      const height = divisionHeightTitlePart(leaf);
+      if (!height) return;
+      leaf.division_name = `${base} - ${height}`;
+    });
+  });
+  return list;
 }
 
 export function preferredDrawTypeAfterMerge(eventKey, athleteCount) {
@@ -348,4 +387,4 @@ export function applyCombineToTarget({
   return { merged, divisionName: name, divisionType: targetEntry.division_type };
 }
 
-export { divisionTitleFromSpec };
+export { divisionTitleFromSpec, divisionHeightTitlePart };

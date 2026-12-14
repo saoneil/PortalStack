@@ -221,6 +221,10 @@ body.digital-id-page {
   font-weight: 700;
 }
 
+.digital-id-card a {
+  color: #00d4ff;
+}
+
 @media (max-width: 640px) {
   body.digital-id-page {
     padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);

@@ -3,6 +3,8 @@
  * Driven by portal draw catalog entry.json_data — no scoring edits.
  */
 
+import { athleteDisplayName, fullNameForStoredLabel } from './ui.js';
+
 const MATCH_W_MIN = 280;
 const MATCH_W_MAX = 520;
 const MATCH_H_MIN = 118;
@@ -19,6 +21,7 @@ let dragStartX = 0;
 let dragStartY = 0;
 let panStartX = 0;
 let panStartY = 0;
+let viewerAthletes = [];
 const DEFAULT_VIEWER_TARGETS = {
   viewportId: 'drawMatchesViewport',
   contentId: 'drawMatchesContent',
@@ -58,12 +61,12 @@ function sideLabel(side, athletesById) {
   if (side.bye) return { name: 'BYE', team: '' };
   if (side.competitor) {
     return {
-      name: side.competitor.name || 'TBD',
+      name: fullNameForStoredLabel(side.competitor.name || 'TBD', viewerAthletes),
       team: side.competitor.country_dirty || side.competitor.country || ''
     };
   }
   if (side.name) {
-    return { name: side.name, team: side.country_dirty || side.country || '' };
+    return { name: fullNameForStoredLabel(side.name, viewerAthletes), team: side.country_dirty || side.country || '' };
   }
   if (side.source_match_id) {
     return { name: `Winner of ${side.source_match_id}`, team: '' };
@@ -79,7 +82,7 @@ function sideLabel(side, athletesById) {
     const a = athletesById.get(String(side.competitor_id));
     if (a) {
       return {
-        name: a.name || 'TBD',
+        name: athleteDisplayName(a) || fullNameForStoredLabel(a.name || 'TBD', viewerAthletes),
         team: a.country_dirty || a.country || a.team || ''
       };
     }
@@ -185,7 +188,7 @@ function entryHasAthletes(entry) {
 function renderList(content, json) {
   const athletes = json.rows || json.athletes || json.competitors || [];
   const rows = athletes.map((a, i) => {
-    const name = a.name || `${a.first_name || ''} ${a.last_name || ''}`.trim() || '—';
+    const name = athleteDisplayName(a) || fullNameForStoredLabel(a.name || '', viewerAthletes) || '—';
     const team = a.team || a.country || a.club || '';
     return `<tr><td>${i + 1}</td><td>${escapeHtml(name)}</td><td>${escapeHtml(team)}</td></tr>`;
   }).join('');
@@ -471,7 +474,7 @@ function renderPremierLeague(content, json) {
     const memberList = document.createElement('div');
     memberList.className = 'mv-pool-members';
     memberList.innerHTML = members.map((a) => (
-      `<div>${escapeHtml(a.name || a.id || '—')}</div>`
+      `<div>${escapeHtml(athleteDisplayName(a) || fullNameForStoredLabel(a.name || a.id || '—', viewerAthletes))}</div>`
     )).join('') || '<div>—</div>';
     frame.appendChild(memberList);
 
@@ -644,6 +647,7 @@ export function renderMatchesViewer(entry, targets = null) {
     setHint(emptyHint, true);
     return;
   }
+  viewerAthletes = Array.isArray(entry.athletes) ? entry.athletes : [];
   const json = parseDrawJson(entry);
   if (!json) {
     setHint('no draw data yet. save after moving athletes to regenerate.', true);

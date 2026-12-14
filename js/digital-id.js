@@ -113,6 +113,19 @@
     return Math.max(0, n);
   }
 
+  function placementForDivision(placements, divisionId, poolId) {
+    const map = placements || {};
+    const id = String(divisionId || '');
+    if (poolId) {
+      const poolKey = `${id}::${poolId}`;
+      if (map[poolKey]) return map[poolKey];
+    }
+    if (map[id]) return map[id];
+    const prefix = `${id}::`;
+    const keys = Object.keys(map).filter((key) => key.indexOf(prefix) === 0);
+    return keys.length ? map[keys[0]] : null;
+  }
+
   function displayDurationMinutes(entry, matchDurations, bufferDurations) {
     const id = String(entry.id || '');
     const match = Number((matchDurations || {})[id] || DEFAULT_MATCH_MINUTES) || 0;
@@ -565,7 +578,8 @@
             return {
               matchIndex: index + i,
               matchNumber: parseMatchNumber(m.match_id || m.draw_label, index + i),
-              label: m.match_id || m.draw_label || `Match ${index + i + 1}`
+              label: m.match_id || m.draw_label || `Match ${index + i + 1}`,
+              poolId: pool.pool_id || ''
             };
           }
         }
@@ -671,13 +685,14 @@
       }
 
       const id = String(entry.id || '');
-      const placement = placements[id] || null;
+      const placement = placementForDivision(placements, id, matchInfo.poolId);
       const onScratch = scratchIds.has(id);
       const matchMinutes = Number(matchDurations[id] || DEFAULT_MATCH_MINUTES) || 0;
       const bufferMinutes = Number(bufferDurations[id] || DEFAULT_BUFFER_MINUTES) || 0;
 
       if (!placement) {
         rows.push({
+          divisionId: id,
           divisionName: entry.division_name || entry.id || 'Division',
           dayName: onScratch ? 'Scratch pad' : 'Not scheduled yet',
           ring: '—',
@@ -703,6 +718,7 @@
       const estEnd = estStart + Math.max(matchMinutes, 1);
 
       rows.push({
+        divisionId: id,
         divisionName: entry.division_name || entry.id || 'Division',
         dayName: day.name || `Day ${(Number(placement.day_index) || 0) + 1}`,
         ring: (Number(placement.ring_index) || 0) + 1,
@@ -832,6 +848,12 @@
       rows.forEach((row) => {
         const card = document.createElement('article');
         card.className = 'digital-id-card';
+        const pdfHref = row.divisionId
+          ? `/api/live-schedule/${encodeURIComponent(state.clientId)}/${encodeURIComponent(state.eventId)}/draws/${encodeURIComponent(row.divisionId)}.pdf`
+          : '';
+        const pdfLink = pdfHref
+          ? `<p><a href="${escapeHtml(pdfHref)}" target="_blank" rel="noopener">View draw PDF</a></p>`
+          : '';
         if (row.scheduled) {
           card.innerHTML =
             `<h3>${escapeHtml(row.divisionName)}</h3>` +
@@ -839,13 +861,15 @@
             `<p><strong>Ring:</strong> ${escapeHtml(String(row.ring))}</p>` +
             `<p><strong>Division window:</strong> ${escapeHtml(row.divisionStart)} – ${escapeHtml(row.divisionEnd)}</p>` +
             `<p><strong>Your match:</strong> ${escapeHtml(row.matchLabel || `Match ${row.matchNumber}`)}` +
-            ` (Estimated bout time: ${escapeHtml(row.estimatedStart)} – ${escapeHtml(row.estimatedEnd)})</p>`;
+            ` (Estimated bout time: ${escapeHtml(row.estimatedStart)} – ${escapeHtml(row.estimatedEnd)})</p>` +
+            pdfLink;
         } else {
           card.innerHTML =
             `<h3>${escapeHtml(row.divisionName)}</h3>` +
             `<p><strong>Status:</strong> ${escapeHtml(row.dayName)}</p>` +
             `<p><strong>Your match:</strong> ${escapeHtml(row.matchLabel || `Match ${row.matchNumber}`)}</p>` +
-            `<p>Ring and bout times will appear once this division is placed on the live schedule.</p>`;
+            `<p>Ring and bout times will appear once this division is placed on the live schedule.</p>` +
+            pdfLink;
         }
         els.athleteDivisions.appendChild(card);
       });

@@ -60,6 +60,8 @@
         <button type="button" data-action="shorter" data-slots="9">−45 min</button>
         <button type="button" data-action="shorter" data-slots="12">−1 hour</button>
       </div>
+      <button type="button" data-action="split-pools" id="liveContextSplitPools" hidden>Split into pool tiles</button>
+      <button type="button" data-action="merge-pools" id="liveContextMergePools" hidden>Merge pool tiles</button>
       <button type="button" data-action="delete-break" id="liveContextDeleteBreak" hidden>Delete break</button>
     </div>
 
@@ -99,6 +101,13 @@
             <div class="live-settings-stack">
               <button type="button" id="liveAddBreakOneBtn" class="da-btn da-btn-sm">Add break (1 ring)</button>
               <button type="button" id="liveAddBreakAllBtn" class="da-btn da-btn-sm">Add break (all rings)</button>
+            </div>
+          </div>
+
+          <div class="live-settings-group live-settings-breaks">
+            <span class="live-inline-label">Finals</span>
+            <div class="live-settings-stack">
+              <button type="button" id="liveAddFinalBtn" class="da-btn da-btn-sm">Add final</button>
             </div>
           </div>
 
@@ -214,11 +223,25 @@
         <div class="live-division-modal-head-text">
           <h2 id="liveDivisionModalTitle" class="live-division-modal-title"></h2>
           <p id="liveDivisionModalSchedule" class="live-division-modal-schedule"></p>
+          <a id="liveDivisionModalPdf" class="live-division-modal-pdf" href="#" target="_blank" rel="noopener" hidden>View draw PDF</a>
         </div>
         <button type="button" id="liveDivisionModalClose" class="live-division-modal-close" aria-label="Close">✕</button>
       </header>
       <ul id="liveDivisionModalList" class="live-division-modal-list"></ul>
       <p id="liveDivisionModalEmpty" class="live-division-modal-empty" hidden>No athletes in this division.</p>
+    </div>
+  </div>
+
+  <div id="liveFinalOverlay" class="confirm-dialog-overlay" hidden>
+    <div class="confirm-dialog-card" role="dialog" aria-labelledby="liveFinalTitle" aria-modal="true">
+      <h3 id="liveFinalTitle" class="confirm-dialog-title">Add final</h3>
+      <label class="live-final-division-label" for="liveFinalDivisionSelect">Division
+        <select id="liveFinalDivisionSelect" class="da-select"></select>
+      </label>
+      <div class="confirm-dialog-actions">
+        <button type="button" id="liveFinalCancelBtn" class="action-btn confirm-dialog-btn">cancel</button>
+        <button type="button" id="liveFinalOkBtn" class="action-btn confirm-dialog-btn">add</button>
+      </div>
     </div>
   </div>
 
@@ -233,6 +256,7 @@
     </div>
   </div>
 
+  <script src="/js/session-keepalive.js"></script>
   <script type="module" src="/js/live-schedule.js"></script>
   <script>
     if (window.PMA_I18N) {

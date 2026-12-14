@@ -5,11 +5,11 @@ import {
   loadEvents, loadTemplates, loadSavedForEvent, loadCreationStatus,
   saveDivisionsForEvent, saveNamedDivisionTemplate, switchDrawSubtab, eventNickname, loadEventTemplateLeaves,
   moveSelectedAthletesLocally, combineSoloDivisionsLocally, countSoloDivisions, setDivisionNameQuery,
-  renderDrawPreviewPanels, closeTemplatePicker, toggleTemplatePicker, deleteDivisionTemplate,
-  setLeafDivisionName, removeLeafAtIndex, applySimplifiedDivisionNames, applyDescriptiveDivisionNames,
+  renderDrawPreviewPanels, closeTemplatePicker, toggleTemplatePicker, deleteDivisionTemplate, athleteDisplayName,
+  setLeafDivisionName, removeLeafAtIndex, applySimplifiedDivisionNames, applySimpleDrawNames, applyAthleteDrawNames, applyDescriptiveDivisionNames,
   fillMissingDescriptiveDivisionNames, isEventLiveToday, eventHasSavedDraws, confirmDrawRewrite
 } from './ui.js';
-import { divisionTitleFromSpec } from './merge-division.js';
+import { divisionTitleFromSpec, addHeightToDuplicateDivisionNames } from './merge-division.js';
 import { initPatternForm, bindPatternForm, collectPatternFormPayload } from './pattern-form.js';
 import { initCustomDivisionFeature, closeCustomDivisionModal, isCustomDivisionModalOpen } from './custom-division.js';
 
@@ -818,6 +818,7 @@ function bindDivisions() {
         division_name: divisionTitleFromSpec(leaf)
       }));
       state.leaves = [...state.leaves, ...added];
+      addHeightToDuplicateDivisionNames(state.leaves);
       renderDivisionsTable();
       logInteraction('divisions_pattern_generated', { eventId: state.eventId, count: added.length });
       showToast(`added ${added.length} division leaves.`);
@@ -826,6 +827,90 @@ function bindDivisions() {
     } finally {
       setBusy(btn, false);
     }
+  });
+
+  const reformatDropdowns = [...document.querySelectorAll('.js-draw-name-reformat')];
+  function closeDrawNameReformatMenus() {
+    reformatDropdowns.forEach((dropdown) => {
+      const menu = dropdown.querySelector('.da-dropdown-menu');
+      const btn = dropdown.querySelector('button[aria-controls]');
+      if (menu) menu.hidden = true;
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+  reformatDropdowns.forEach((dropdown) => {
+    const reformatBtn = dropdown.querySelector('button[aria-controls]');
+    const reformatMenu = dropdown.querySelector('.da-dropdown-menu');
+    reformatBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!reformatMenu || !reformatBtn) return;
+      const open = reformatMenu.hidden;
+      closeDrawNameReformatMenus();
+      if (open) {
+        reformatMenu.hidden = false;
+        reformatBtn.setAttribute('aria-expanded', 'true');
+      }
+    });
+    reformatMenu?.addEventListener('click', async (e) => {
+      const item = e.target.closest('[data-reformat]');
+      if (!item) return;
+      closeDrawNameReformatMenus();
+      if (!state.leaves.length) {
+        showToast('no divisions to rename.', true);
+        return;
+      }
+      const mode = item.getAttribute('data-reformat');
+      const ok = await showConfirmModal({
+        title: 'Draw Name Reformat',
+        message: mode === 'athletes'
+          ? 'rename each division from the athletes now assigned to it? this replaces current division names.'
+          : 'rename every division Patterns 1, Sparring 1, and so on for each event type? this replaces current division names.',
+        confirmLabel: 'rename'
+      });
+      if (!ok) return;
+      await ensureDrawsLoadedForEvent();
+      let eventAthletes = [];
+      if (mode === 'athletes') {
+        const loaded = await apiFetch(`/api/division-advanced/events/${state.eventId}/draws`);
+        if (loaded.state) state.drawsState = loaded.state;
+        const athleteData = await apiFetch(`/api/division-advanced/events/${state.eventId}/athletes`);
+        eventAthletes = athleteData.athletes || [];
+        const missingAthletes = (state.drawsState?.catalog || []).some((entry) => (
+          (entry.athlete_indices || []).length && !(entry.athletes || []).length
+        ));
+        if (missingAthletes) {
+          const byIndex = new Map(eventAthletes.map((athlete) => [Number(athlete.index), athlete]));
+          (state.drawsState.catalog || []).forEach((entry) => {
+            if ((entry.athletes || []).length) return;
+            entry.athletes = (entry.athlete_indices || [])
+              .map((index) => byIndex.get(Number(index)))
+              .filter(Boolean);
+          });
+        }
+      }
+      const count = mode === 'athletes' ? applyAthleteDrawNames(eventAthletes) : applySimpleDrawNames();
+      renderDivisionsTable();
+      try {
+        await saveDivisionsForEvent(state.leaves);
+        if (state.drawsState && (state.drawsState.catalog || []).length) {
+          await apiFetch(`/api/division-advanced/events/${state.eventId}/draws`, {
+            method: 'PUT',
+            body: JSON.stringify({ state: state.drawsState })
+          });
+          const fresh = await apiFetch(`/api/division-advanced/events/${state.eventId}/draws`);
+          state.drawsState = fresh.state || state.drawsState;
+          state.drawDirty = false;
+          renderDraws();
+        }
+        showToast(`renamed ${count} division${count === 1 ? '' : 's'}.`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.js-draw-name-reformat')) return;
+    closeDrawNameReformatMenus();
   });
 
   document.getElementById('simplifyDivisionNamesBtn')?.addEventListener('click', async () => {
@@ -1024,7 +1109,7 @@ function bindDraws() {
     const nameEl = document.getElementById('daAthleteDetailsName');
     const listEl = document.getElementById('daAthleteDetailsList');
     if (!pop || !nameEl || !listEl) return;
-    nameEl.textContent = athlete.name || '—';
+    nameEl.textContent = athleteDisplayName(athlete) || '—';
     const rows = [
       ['D.O.B / age', formatDobAge(athlete.dob, athlete.age)],
       ['club', dash(athlete.club || athlete.team)],

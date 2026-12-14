@@ -1,7 +1,7 @@
 import { apiFetch } from './api.js';
 import { state } from './state.js';
 import {
-  showConfirmModal, showToast, switchDrawSubtab, renderDrawPreviewPanels, escapeHtml,
+  showConfirmModal, showToast, switchDrawSubtab, renderDrawPreviewPanels, escapeHtml, athleteDisplayName,
   confirmDrawRewrite, eventNickname
 } from './ui.js';
 import { getPatternMeta } from './pattern-form.js';
@@ -54,7 +54,7 @@ function eventName(eventKey) {
 }
 
 function sourceHaystack(athlete) {
-  return String(`${athlete.name || ''} ${athlete.club || athlete.team || ''}`).toLowerCase();
+  return String(`${athleteDisplayName(athlete)} ${athlete.club || athlete.team || ''}`).toLowerCase();
 }
 
 function dash(value) {
@@ -138,7 +138,7 @@ function showAthleteDetails(index, clientX, clientY) {
   ];
   const registered = registeredEventNames(athlete);
   if (registered) rows.push(['events', registered, true]);
-  nameEl.textContent = athlete.name || `Athlete #${index}`;
+  nameEl.textContent = athleteDisplayName(athlete) || `Athlete #${index}`;
   listEl.innerHTML = rows.map(([label, value, wrap]) => (
     `<dt>${escapeHtml(label)}</dt><dd${wrap ? ' class="is-wrap"' : ''}>${escapeHtml(value)}</dd>`
   )).join('');
@@ -335,7 +335,7 @@ function renderSourceList() {
       const club = a.club || a.team || '';
       return `
       <button type="button" class="da-athlete-chip" data-athlete-index="${idx}">
-        ${escapeHtml(a.name || `Athlete #${idx}`)}${club ? ` — ${escapeHtml(club)}` : ''}
+        ${escapeHtml(athleteDisplayName(a) || `Athlete #${idx}`)}${club ? ` — ${escapeHtml(club)}` : ''}
       </button>`;
     });
   host.innerHTML = rows.join('') || '<p class="da-hint">no athletes match these filters.</p>';
