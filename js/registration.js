@@ -1384,6 +1384,7 @@ var eventPublicResources = document.getElementById('eventPublicResources');
 var eventDrawsLink = document.getElementById('eventDrawsLink');
 var eventDigitalIdLink = document.getElementById('eventDigitalIdLink');
 var eventLiveScheduleLink = document.getElementById('eventLiveScheduleLink');
+var eventResultsLink = document.getElementById('eventResultsLink');
 var publicResourcesRequestId = 0;
 
 function clearEventPublicResources() {
@@ -1400,6 +1401,57 @@ function clearEventPublicResources() {
     eventLiveScheduleLink.hidden = true;
     eventLiveScheduleLink.removeAttribute('href');
   }
+  if (eventResultsLink) {
+    eventResultsLink.hidden = true;
+    eventResultsLink.removeAttribute('href');
+  }
+  clearLiveScoreLinks();
+}
+
+function clearLiveScoreLinks() {
+  var host = document.getElementById('eventLiveScoreLinks');
+  if (!host) return;
+  host.hidden = true;
+  host.textContent = '';
+}
+
+function liveScoresPastWindow(endValue) {
+  var parts = parseEventDateParts(endValue);
+  if (!parts) return false;
+  var end = Date.UTC(parts.year, parts.month, parts.day);
+  var now = new Date();
+  var today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  var daysAfter = Math.round((today - end) / 86400000);
+  return daysAfter > 1;
+}
+
+function showLiveScoreLinks(rings) {
+  var host = document.getElementById('eventLiveScoreLinks');
+  if (!host) return false;
+  host.textContent = '';
+  var list = Array.isArray(rings) ? rings : [];
+  if (!list.length) {
+    host.hidden = true;
+    return false;
+  }
+  list.forEach(function(ring) {
+    var ringNumber = Number(ring && ring.ringNumber);
+    var url = ring && ring.url ? String(ring.url) : '';
+    if (!ringNumber || !url) return;
+    var link = document.createElement('a');
+    link.className = 'event-resource-link';
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Live Score - Ring ' + ringNumber;
+    host.appendChild(link);
+  });
+  if (!host.childNodes.length) {
+    host.hidden = true;
+    return false;
+  }
+  host.hidden = false;
+  return true;
 }
 
 function syncEventPublicResources(eventId) {
@@ -1459,6 +1511,21 @@ function syncEventPublicResources(eventId) {
           eventLiveScheduleLink.hidden = true;
           eventLiveScheduleLink.removeAttribute('href');
         }
+      }
+
+      if (eventResultsLink) {
+        if (data.hasResults && data.resultsPdfUrl) {
+          eventResultsLink.href = data.resultsPdfUrl;
+          eventResultsLink.hidden = false;
+          hasAny = true;
+        } else {
+          eventResultsLink.hidden = true;
+          eventResultsLink.removeAttribute('href');
+        }
+      }
+
+      if (data.hasDraws && !liveScoresPastWindow(data.eventDateEnd) && showLiveScoreLinks(data.liveScoreRings)) {
+        hasAny = true;
       }
 
       if (eventPublicResources) eventPublicResources.hidden = !hasAny;

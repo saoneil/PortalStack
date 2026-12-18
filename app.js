@@ -891,7 +891,12 @@ app.get('/umpire-management', requireLogin, requireAdvancedPage, (req, res) => {
   res.sendFile(path.join(__dirname, 'html', 'umpire-management.html'));
 });
 
-app.get('/warmup-monitor', requireLogin, requireAdvancedPage, (req, res) => {
+app.get('/warmup-monitor', function(req, res, next) {
+  if (publicLiveScoreRing(req)) return next();
+  requireLogin(req, res, function() {
+    requireAdvancedPage(req, res, next);
+  });
+}, (req, res) => {
   res.set({
     'Cache-Control': 'no-store, no-cache, must-revalidate, private',
     Pragma: 'no-cache',
@@ -975,6 +980,30 @@ function ensureClientsPreferredLanguageColumn() {
     });
   }
   return clientsPreferredLanguagePromise;
+}
+
+let eventsResultsVisibleColumnPromise = null;
+function ensureEventsResultsVisibleColumn() {
+  if (!eventsResultsVisibleColumnPromise) {
+    eventsResultsVisibleColumnPromise = (async () => {
+      const columns = await queryAsync(
+        `SELECT COLUMN_NAME AS name
+         FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = 'events'
+           AND COLUMN_NAME = 'results_visible'`
+      );
+      if (!(columns || []).length) {
+        await queryAsync(
+          'ALTER TABLE events ADD COLUMN results_visible TINYINT(1) NOT NULL DEFAULT 0'
+        );
+      }
+    })().catch((err) => {
+      eventsResultsVisibleColumnPromise = null;
+      throw err;
+    });
+  }
+  return eventsResultsVisibleColumnPromise;
 }
 
 function getClientPreferredLanguage(clientId) {
@@ -1204,7 +1233,8 @@ app.get('/api/registration/events/:id/waiver', registrationApiLimiter, (req, res
 
 const { createStore: createDivisionStore } = require('./lib/division-tool/store');
 const { buildPdfFilesFromState } = require('./lib/division-tool/draws-pdf');
-const { ALL_DRAWS_PDF_FILENAME } = require('./lib/division-tool/constants');
+const { buildAllResultsPdf } = require('./lib/division-tool/results-pdf');
+const { ALL_DRAWS_PDF_FILENAME, ALL_RESULTS_PDF_FILENAME } = require('./lib/division-tool/constants');
 const registrationDivisionStore = createDivisionStore(db);
 
 function catalogHasDrawAthletes(drawsState) {
@@ -1212,24 +1242,43 @@ function catalogHasDrawAthletes(drawsState) {
     && drawsState.catalog.some((entry) => Number(entry.athlete_count || 0) > 0));
 }
 
+function safeResultsPdfFilename(eventName, fallback) {
+  const cleaned = String(eventName || '')
+    .trim()
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
+    .replace(/\s+/g, ' ')
+    .replace(/[. ]+$/g, '')
+    .slice(0, 100)
+    .trim();
+  const base = cleaned || String(fallback || 'results');
+  return base.toLowerCase().endsWith('.pdf') ? base : `${base}.pdf`;
+}
+
 function loadPublicRegistrationEventMeta(eventId, callback) {
-  const sql = `
-    SELECT id, client_id, event_name
-    FROM events
-    WHERE id = ?
-      AND active = 1
-    LIMIT 1
-  `;
-  db.query(sql, [eventId], (err, results) => {
-    if (err) return callback(err);
-    if (!results || !results.length) return callback(null, null);
-    const row = results[0];
-    callback(null, {
-      id: String(row.id),
-      clientId: String(row.client_id || '').trim(),
-      eventName: row.event_name || ''
-    });
-  });
+  ensureEventsResultsVisibleColumn()
+    .then(() => {
+      const sql = `
+        SELECT id, client_id, event_name, results_visible,
+               DATE_FORMAT(event_date_end, '%Y-%m-%d') AS event_date_end
+        FROM events
+        WHERE id = ?
+          AND active = 1
+        LIMIT 1
+      `;
+      db.query(sql, [eventId], (err, results) => {
+        if (err) return callback(err);
+        if (!results || !results.length) return callback(null, null);
+        const row = results[0];
+        callback(null, {
+          id: String(row.id),
+          clientId: String(row.client_id || '').trim(),
+          eventName: row.event_name || '',
+          eventDateEnd: row.event_date_end || null,
+          resultsVisible: Number(row.results_visible) === 1
+        });
+      });
+    })
+    .catch((ensureErr) => callback(ensureErr));
 }
 
 app.get('/api/registration/events/:id/resources', registrationApiLimiter, async (req, res) => {
@@ -1252,12 +1301,18 @@ app.get('/api/registration/events/:id/resources', registrationApiLimiter, async 
       const hasDraws = catalogHasDrawAthletes(loaded && loaded.state);
       const schedule = await registrationDivisionStore.loadPublicSchedule(eventMeta.clientId, eventId);
       const hasSchedule = !!(schedule && schedule.state);
+      let hasResults = false;
+      if (eventMeta.resultsVisible) {
+        const resultsMeta = await registrationDivisionStore.getDrawResultsMeta(eventId, eventMeta.clientId);
+        hasResults = !!(resultsMeta && Number(resultsMeta.resultCount) > 0);
+      }
 
       res.json({
         eventId: eventMeta.id,
         clientId: eventMeta.clientId,
         hasDraws,
         hasSchedule,
+        hasResults,
         drawsPdfUrl: hasDraws
           ? `/api/registration/events/${encodeURIComponent(eventMeta.id)}/draws.pdf`
           : null,
@@ -1266,7 +1321,14 @@ app.get('/api/registration/events/:id/resources', registrationApiLimiter, async 
           : null,
         liveScheduleUrl: hasSchedule
           ? `/live-schedule/${encodeURIComponent(eventMeta.clientId)}/${encodeURIComponent(eventMeta.id)}`
-          : null
+          : null,
+        resultsPdfUrl: hasResults
+          ? `/api/registration/events/${encodeURIComponent(eventMeta.id)}/results.pdf`
+          : null,
+        eventDateEnd: eventMeta.eventDateEnd || null,
+        liveScoreRings: hasDraws && liveScoresStillVisible(eventMeta.eventDateEnd)
+          ? liveScoreRingLinks(eventMeta.id, parseScheduleRingCount(schedule && schedule.state))
+          : []
       });
     } catch (loadErr) {
       console.error(loadErr);
@@ -1310,6 +1372,47 @@ app.get('/api/registration/events/:id/draws.pdf', registrationApiLimiter, (req, 
     } catch (pdfErr) {
       console.error(pdfErr);
       res.status(500).json({ error: 'Unable to build draws PDF. Please try again shortly.' });
+    }
+  });
+});
+
+app.get('/api/registration/events/:id/results.pdf', registrationApiLimiter, (req, res) => {
+  const eventId = toNullableString(req.params.id, 45);
+  if (!eventId) {
+    return res.status(400).json({ error: 'Event id is required.' });
+  }
+
+  loadPublicRegistrationEventMeta(eventId, async (err, eventMeta) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ error: 'Unable to load results. Please try again shortly.' });
+    }
+    if (!eventMeta || !eventMeta.clientId || !eventMeta.resultsVisible) {
+      return res.status(404).json({ error: 'Results not found.' });
+    }
+
+    try {
+      const results = await registrationDivisionStore.loadDrawResults(eventId, eventMeta.clientId);
+      if (!results || !results.length) {
+        return res.status(404).json({ error: 'Results not found.' });
+      }
+
+      const pdfBuffer = await buildAllResultsPdf(results, { eventName: eventMeta.eventName || '' });
+      if (!pdfBuffer || !pdfBuffer.length) {
+        return res.status(404).json({ error: 'Results not found.' });
+      }
+
+      const filename = safeResultsPdfFilename(
+        eventMeta.eventName ? `${eventMeta.eventName}_results` : ALL_RESULTS_PDF_FILENAME,
+        `event_${eventId}_results`
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="${filename.replace(/"/g, '')}"`);
+      res.setHeader('Cache-Control', 'private, max-age=60');
+      res.send(pdfBuffer);
+    } catch (pdfErr) {
+      console.error(pdfErr);
+      res.status(500).json({ error: 'Unable to build results PDF. Please try again shortly.' });
     }
   });
 });
@@ -1635,14 +1738,74 @@ app.get('/api/release-notes-list', requireLogin, (req, res) => {
 // API endpoint to list events owned by the authenticated client
 app.get('/api/client-events', requireLogin, (req, res) => {
   const clientId = req.session.clientId;
-  const sql = 'SELECT id, active, event_name, event_date_start, event_date_end, registration_open_date, registration_close_date, event_location, event_events, event_link, event_contact, LENGTH(event_poster) > 0 AS has_poster, waiver_required, waiver_text FROM events WHERE client_id = ?';
+  const sql = 'SELECT id, active, event_name, event_date_start, event_date_end, registration_open_date, registration_close_date, event_location, event_events, event_link, event_contact, LENGTH(event_poster) > 0 AS has_poster, waiver_required, waiver_text, results_visible FROM events WHERE client_id = ?';
 
-  db.query(sql, [clientId], (err, results) => {
-    if (err) {
-      console.error(err);
-      return res.status(500).json({ error: 'Unable to load events. Please try again shortly.' });
-    }
-    res.json(sortClientEvents(results));
+  ensureEventsResultsVisibleColumn()
+    .then(() => {
+      db.query(sql, [clientId], (err, results) => {
+        if (err) {
+          console.error(err);
+          return res.status(500).json({ error: 'Unable to load events. Please try again shortly.' });
+        }
+        res.json(sortClientEvents(results));
+      });
+    })
+    .catch((ensureErr) => {
+      console.error(ensureErr);
+      res.status(500).json({ error: 'Unable to load events. Please try again shortly.' });
+    });
+});
+
+// API endpoint to toggle whether saved results are visible on the public event tile
+app.post('/api/client-events/:eventId/results-visibility', requireLogin, (req, res) => {
+  const clientId = req.session.clientId;
+  const eventId = req.params.eventId;
+  const body = req.body || {};
+  const rawValue = Object.prototype.hasOwnProperty.call(body, 'resultsVisible')
+    ? body.resultsVisible
+    : body.visible;
+  const validValue = rawValue === true || rawValue === false
+    || rawValue === 1 || rawValue === 0
+    || rawValue === '1' || rawValue === '0'
+    || rawValue === 'true' || rawValue === 'false';
+  if (!validValue) {
+    return res.status(400).json({ error: 'Please provide a valid results visibility setting.' });
+  }
+  const resultsVisible = toTinyIntFlag(rawValue);
+
+  ensureEventsResultsVisibleColumn().then(() => {
+    verifyClientOwnsEvent(clientId, eventId, (verifyErr, ownsEvent) => {
+      if (verifyErr) {
+        console.error(verifyErr);
+        return res.status(500).json({ error: 'Unable to verify event ownership. Please try again shortly.' });
+      }
+      if (!ownsEvent) {
+        return res.status(403).json({ error: 'You do not have permission to edit this event.' });
+      }
+
+      db.query(
+        'UPDATE events SET results_visible = ? WHERE id = ? AND client_id = ?',
+        [resultsVisible, eventId, clientId],
+        (updateErr) => {
+          if (updateErr) {
+            console.error(updateErr);
+            return res.status(500).json({ error: 'Unable to update results visibility. Please try again shortly.' });
+          }
+
+          insertLog(req.session.username, {
+            action: 'event_results_visibility',
+            page: 'landing',
+            eventId: eventId,
+            resultsVisible: resultsVisible
+          }, req.ip);
+
+          res.json({ success: true, resultsVisible: resultsVisible });
+        }
+      );
+    });
+  }).catch((ensureErr) => {
+    console.error(ensureErr);
+    res.status(500).json({ error: 'Unable to update results visibility. Please try again shortly.' });
   });
 });
 
@@ -2206,6 +2369,46 @@ registerLiveScheduleRoutes(app, db, {
   lookupUserFlags
 });
 
+function calendarYmd(value) {
+  const match = String(value || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return null;
+  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+}
+
+function daysAfterEventEnd(endValue, now) {
+  const end = calendarYmd(endValue);
+  if (!end) return null;
+  const today = now || new Date();
+  const endUtc = Date.UTC(end.year, end.month - 1, end.day);
+  const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((todayUtc - endUtc) / 86400000);
+}
+
+function liveScoresStillVisible(endValue, now) {
+  const daysAfter = daysAfterEventEnd(endValue, now);
+  if (daysAfter == null) return true;
+  return daysAfter <= 1;
+}
+
+function liveScoreRingLinks(eventId, ringCount) {
+  const count = Math.max(0, Math.min(32, Math.floor(Number(ringCount) || 0)));
+  const links = [];
+  for (let ring = 1; ring <= count; ring += 1) {
+    links.push({
+      ringNumber: ring,
+      url: '/warmup-monitor?eventId=' + encodeURIComponent(eventId) + '&ring=' + ring
+    });
+  }
+  return links;
+}
+
+function publicLiveScoreRing(req) {
+  const eventId = String((req.query && req.query.eventId) || '').trim();
+  const ring = Math.floor(Number(req.query && req.query.ring));
+  if (!eventId || !Number.isInteger(ring) || ring < 1 || ring > 32) return null;
+  return { eventId: eventId, ring: ring };
+}
+
 function parseScheduleRingCount(stateJson) {
   let state = stateJson;
   if (typeof state === 'string') {
@@ -2568,66 +2771,105 @@ function pickWarmupScheduleEvent(items, preferredEventId) {
   })[0];
 }
 
-app.get('/api/warmup-monitor/rings', requireLogin, requirePrincipleUser, async (req, res) => {
-  const clientId = req.session.clientId;
-  try {
-    const rows = await queryAsync(
-      `SELECT ai.id, ai.app_instance_name, ai.app_url, ait.app_instance_type_name
-       FROM app_instances ai
-       LEFT JOIN app_instance_type ait ON ait.id = ai.app_instance_type_id
-       WHERE ai.client_id = ?
-         AND ai.active = 1
-       ORDER BY ai.app_instance_name ASC, ai.id ASC`,
-      [String(clientId)]
-    );
-    const apps = (rows || [])
-      .filter((row) => isItfCombinedAppType(row.app_instance_type_name))
-      .map((row) => ({
-        id: row.id,
-        name: row.app_instance_name || `instance-${row.id}`,
-        appUrl: row.app_url || '',
-        typeName: row.app_instance_type_name || ''
-      }))
-      .filter((row) => row.appUrl);
+async function loadWarmupRingInstances(clientId, preferredEventId) {
+  const rows = await queryAsync(
+    `SELECT ai.id, ai.app_instance_name, ai.app_url, ait.app_instance_type_name
+     FROM app_instances ai
+     LEFT JOIN app_instance_type ait ON ait.id = ai.app_instance_type_id
+     WHERE ai.client_id = ?
+       AND ai.active = 1
+     ORDER BY ai.app_instance_name ASC, ai.id ASC`,
+    [String(clientId)]
+  );
+  const apps = (rows || [])
+    .filter((row) => isItfCombinedAppType(row.app_instance_type_name))
+    .map((row) => ({
+      id: row.id,
+      name: row.app_instance_name || `instance-${row.id}`,
+      appUrl: row.app_url || '',
+      typeName: row.app_instance_type_name || ''
+    }))
+    .filter((row) => row.appUrl);
 
-    const saved = await registrationDivisionStore.listSavedSchedules(clientId);
-    const chosen = pickWarmupScheduleEvent(saved, req.query.eventId);
-    let ringCount = apps.length;
-    let event = null;
-    if (chosen) {
-      const loaded = await registrationDivisionStore.loadPublicSchedule(clientId, chosen.eventId);
-      const state = loaded && loaded.state && typeof loaded.state === 'object' ? loaded.state : null;
-      const fromSchedule = Math.max(1, Math.min(32, Number(state && state.ring_count) || 0));
-      if (fromSchedule) ringCount = fromSchedule;
-      event = loaded && loaded.event
-        ? loaded.event
-        : {
-            id: String(chosen.eventId),
-            clientId: String(clientId || ''),
-            name: chosen.eventName || `event ${chosen.eventId}`
-          };
-    }
-    if (!ringCount) ringCount = Math.max(1, apps.length);
+  const saved = await registrationDivisionStore.listSavedSchedules(clientId);
+  const chosen = pickWarmupScheduleEvent(saved, preferredEventId);
+  let ringCount = apps.length;
+  let event = null;
+  if (chosen) {
+    const loaded = await registrationDivisionStore.loadPublicSchedule(clientId, chosen.eventId);
+    const state = loaded && loaded.state && typeof loaded.state === 'object' ? loaded.state : null;
+    const fromSchedule = parseScheduleRingCount(state);
+    if (fromSchedule) ringCount = fromSchedule;
+    event = loaded && loaded.event
+      ? loaded.event
+      : {
+          id: String(chosen.eventId),
+          clientId: String(clientId || ''),
+          name: chosen.eventName || `event ${chosen.eventId}`
+        };
+  }
+  if (!ringCount) ringCount = Math.max(1, apps.length);
 
-    const instances = [];
-    for (let i = 0; i < ringCount; i += 1) {
-      const app = apps[i] || null;
-      instances.push({
-        id: app ? app.id : null,
-        name: app ? app.name : null,
-        appUrl: app ? app.appUrl : '',
-        typeName: app ? app.typeName : '',
-        ringNumber: i + 1,
-        ringLabel: `Ring ${i + 1}`
-      });
-    }
-
-    res.json({
-      clientId: String(clientId || ''),
-      event,
-      ringCount,
-      instances
+  const instances = [];
+  for (let i = 0; i < ringCount; i += 1) {
+    const app = apps[i] || null;
+    instances.push({
+      id: app ? app.id : null,
+      name: app ? app.name : null,
+      appUrl: app ? app.appUrl : '',
+      typeName: app ? app.typeName : '',
+      ringNumber: i + 1,
+      ringLabel: `Ring ${i + 1}`
     });
+  }
+
+  return {
+    clientId: String(clientId || ''),
+    event,
+    ringCount,
+    instances
+  };
+}
+
+function sendPublicLiveScoreRings(req, res) {
+  const requested = publicLiveScoreRing(req);
+  if (!requested) {
+    return res.status(400).json({ error: 'Event and ring are required.' });
+  }
+  loadPublicRegistrationEventMeta(requested.eventId, async (err, eventMeta) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ error: 'Unable to load warm-up monitor rings.' });
+    }
+    if (!eventMeta || !eventMeta.clientId) {
+      return res.status(404).json({ error: 'Event not found.' });
+    }
+    try {
+      const draws = await registrationDivisionStore.loadDraws(requested.eventId, eventMeta.clientId);
+      if (!catalogHasDrawAthletes(draws && draws.state) || !liveScoresStillVisible(eventMeta.eventDateEnd)) {
+        return res.json({ event: { id: eventMeta.id, name: eventMeta.eventName }, ringCount: 0, instances: [] });
+      }
+      const data = await loadWarmupRingInstances(eventMeta.clientId, requested.eventId);
+      const instances = data.instances.filter((inst) => inst.ringNumber === requested.ring);
+      res.json({
+        event: data.event || { id: eventMeta.id, name: eventMeta.eventName },
+        ringCount: instances.length,
+        instances
+      });
+    } catch (loadErr) {
+      console.error(loadErr);
+      res.status(500).json({ error: 'Unable to load warm-up monitor rings.' });
+    }
+  });
+}
+
+app.get('/api/warmup-monitor/rings', (req, res, next) => {
+  if (publicLiveScoreRing(req)) return sendPublicLiveScoreRings(req, res);
+  requireLogin(req, res, () => requirePrincipleUser(req, res, next));
+}, async (req, res) => {
+  try {
+    const data = await loadWarmupRingInstances(req.session.clientId, req.query.eventId);
+    res.json(data);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Unable to load warm-up monitor rings.' });
@@ -2651,6 +2893,9 @@ process.on('unhandledRejection', (reason) => {
 const PORT = process.env.PORT || 5000;
 ensureRegistrationUmpireColumns().catch((err) => {
   console.error('Unable to ensure registration umpire columns:', err);
+});
+ensureEventsResultsVisibleColumn().catch((err) => {
+  console.error('Unable to ensure events results visibility column:', err);
 });
 const server = app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 server.on('error', (err) => {

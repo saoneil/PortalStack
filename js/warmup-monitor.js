@@ -155,8 +155,12 @@ function renderWall(instances) {
 async function loadRings() {
   const params = new URLSearchParams(window.location.search || '');
   const eventId = String(params.get('eventId') || '').trim();
-  const qs = eventId ? `?eventId=${encodeURIComponent(eventId)}` : '';
-  const res = await fetch(`/api/warmup-monitor/rings${qs}`, { credentials: 'same-origin' });
+  const ring = String(params.get('ring') || '').trim();
+  const qs = new URLSearchParams();
+  if (eventId) qs.set('eventId', eventId);
+  if (ring) qs.set('ring', ring);
+  const query = qs.toString();
+  const res = await fetch('/api/warmup-monitor/rings' + (query ? '?' + query : ''), { credentials: 'same-origin' });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);
@@ -168,15 +172,35 @@ async function loadRings() {
   };
 }
 
+function ringsForWall(instances) {
+  const params = new URLSearchParams(window.location.search || '');
+  const ring = String(params.get('ring') || '').trim();
+  if (!ring) return instances;
+  return instances.filter((inst) => String(inst.ringNumber) === ring);
+}
+
 async function init() {
   logInteraction('page_view', { description: 'Warm-Up Area Monitor opened' });
   window.addEventListener('resize', () => layoutWall());
   try {
+    const params = new URLSearchParams(window.location.search || '');
+    const ring = String(params.get('ring') || '').trim();
     const { instances, event, ringCount } = await loadRings();
-    renderWall(instances);
+    const shown = ringsForWall(instances);
+    const host = document.getElementById('warmupMonitorWall');
+    if (ring && !shown.length && host) {
+      host.className = 'warmup-monitor-wall';
+      host.removeAttribute('style');
+      host.innerHTML = (
+        `<p class="warmup-monitor-empty">Ring ${escapeHtml(ring)} is not on this schedule.</p>`
+      );
+    } else {
+      renderWall(shown);
+    }
     logInteraction('warmup_monitor_loaded', {
-      ringCount,
-      eventId: event && event.id ? event.id : null
+      ringCount: shown.length || ringCount,
+      eventId: event && event.id ? event.id : null,
+      ring: ring || null
     });
   } catch (err) {
     const host = document.getElementById('warmupMonitorWall');

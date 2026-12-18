@@ -251,109 +251,130 @@
       <button id="closeEventRegistrationBtn" class="modal-close-btn">✕</button>
       <div class="large-modal-body">
       <h2 class="modal-title" data-i18n="landing.eventManagement">event management</h2>
+
+      <div id="eventRegSelectWrap" class="event-select-container" hidden>
+        <select id="eventRegSelect" class="event-select" aria-label="Select event">
+          <option value="">-- choose an event --</option>
+        </select>
+      </div>
       
       <div id="eventRegEmptyState" style="display:none; text-align:center; color:#aaa; font-size:18px; margin:40px 0;" data-i18n="landing.youHaveNoEvents">
         you have no events
       </div>
       
-      <div id="eventRegContent" style="display:none;">
-        <div class="event-select-container">
-          <label for="eventRegSelect" style="color:#00d4ff; font-size:16px; margin-right:12px;">Select Event:</label>
-          <select id="eventRegSelect" class="event-select" aria-label="Select event">
-            <option value="">-- choose an event --</option>
-          </select>
+      <div id="eventRegContent">
+        <div id="eventManageTabs" class="tab-container" hidden>
+          <button type="button" id="eventDetailsTabBtn" class="tab-btn tab-active">event details</button>
+          <button type="button" id="eventRegistrationsTabBtn" class="tab-btn">registrations</button>
         </div>
-        
-        <div id="eventDetailsContainer" style="display:none; margin-top:24px; padding-top:24px; border-top:1px solid rgba(0,212,255,0.25);">
-          <div class="modal-section-header">
-            <h3>event details</h3>
-            <button id="downloadQrBtn" class="action-btn" style="margin:0;">download QR code</button>
-          </div>
-          
-          <form id="eventEditForm" class="event-form" style="margin-bottom:24px;">
-            <div class="form-group">
-              <label for="editEventName" data-i18n="eventForm.eventName">Event Name *</label>
-              <input type="text" id="editEventName" maxlength="100" required />
-            </div>
 
-            <div class="form-row">
-              <div class="form-group">
-                <label for="editEventDateStart" data-i18n="eventForm.eventStartDate">Event Start Date *</label>
-                <input type="date" id="editEventDateStart" required />
+        <div id="eventDetailsContainer">
+          <form id="eventEditForm" class="event-form">
+            <div class="event-creation-columns">
+              <div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="editEventName" data-i18n="eventForm.eventName">Event Name *</label>
+                    <input type="text" id="editEventName" maxlength="100" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="editEventLocation" data-i18n="eventForm.eventLocation">Event Location *</label>
+                    <input type="text" id="editEventLocation" maxlength="100" required />
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="editEventDateStart" data-i18n="eventForm.eventStartDate">Event Start Date *</label>
+                    <input type="date" id="editEventDateStart" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="editEventDateEnd" data-i18n="eventForm.eventEndDate">Event End Date *</label>
+                    <input type="date" id="editEventDateEnd" required />
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="editRegOpenDate" data-i18n="eventForm.regOpenDate">Registration Open Date *</label>
+                    <input type="date" id="editRegOpenDate" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="editRegCloseDate" data-i18n="eventForm.regCloseDate">Registration Close Date *</label>
+                    <input type="date" id="editRegCloseDate" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label data-i18n="eventForm.events">events</label>
+                  <div class="event-creation-events">
+                    <div id="editEventEventsCheckboxes" class="event-checkbox-grid">
+                      <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_patterns" /> <span data-i18n="eventForm.individualPatterns">individual patterns</span></label>
+                      <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_sparring" /> <span data-i18n="eventForm.individualSparring">individual sparring</span></label>
+                      <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_special_technique" /> <span data-i18n="eventForm.individualSpecialTechnique">individual special technique</span></label>
+                      <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_power_test" /> <span data-i18n="eventForm.individualPowerTest">individual power test</span></label>
+                      <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_patterns" /> <span data-i18n="eventForm.teamPatterns">team patterns</span></label>
+                      <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_sparring" /> <span data-i18n="eventForm.teamSparring">team sparring</span></label>
+                      <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_special_technique" /> <span data-i18n="eventForm.teamSpecialTechnique">team special technique</span></label>
+                      <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_power_test" /> <span data-i18n="eventForm.teamPowerTest">team power test</span></label>
+                      <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="pre_arranged_sparring" /> <span data-i18n="eventForm.preArrangedSparring">pre-arranged sparring</span></label>
+                    </div>
+                    <div class="event-creation-custom">
+                      <div id="editCustomEventsCheckboxes" class="event-checkbox-grid"></div>
+                      <div class="custom-event-add-row">
+                        <input type="text" id="editCustomEventInput" maxlength="40" data-i18n-placeholder="eventForm.addCustomEvent" placeholder="add custom event" />
+                        <button type="button" id="editAddCustomEventBtn" class="action-btn custom-event-add-btn" data-i18n="eventForm.add">add</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div class="form-group">
-                <label for="editEventDateEnd" data-i18n="eventForm.eventEndDate">Event End Date *</label>
-                <input type="date" id="editEventDateEnd" required />
+
+              <div>
+                <div class="form-group">
+                  <label for="editEventLink" data-i18n="eventForm.eventLinkOptional">Event Link (optional)</label>
+                  <input type="text" id="editEventLink" maxlength="255" placeholder="https://example.com/event-info" />
+                </div>
+
+                <div class="form-group">
+                  <label for="editEventContact" data-i18n="eventForm.eventContactOptional">Event Contact Email (optional)</label>
+                  <input type="email" id="editEventContact" maxlength="100" placeholder="contact@example.com" />
+                </div>
+
+                <div class="form-group">
+                  <label for="editEventPoster" data-i18n="eventForm.eventPosterOptional">Event Poster (PNG, optional)</label>
+                  <input type="file" id="editEventPoster" accept="image/png" />
+                  <div id="currentPosterInfo" style="margin-top:8px; color:#aaa; font-size:12px;"></div>
+                </div>
+
+                <div class="form-group">
+                  <label for="editEventWaiverRequired" style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                    <input type="checkbox" id="editEventWaiverRequired" style="width:auto; margin:0;" />
+                    <span data-i18n="eventForm.requireWaiver">Require waiver for registration</span>
+                  </label>
+                  <label for="editEventWaiverText" data-i18n="eventForm.waiverDocument">Waiver document (required if waiver is required)</label>
+                  <textarea id="editEventWaiverText" rows="8" maxlength="50000" data-i18n-placeholder="eventForm.waiverPlaceholder" placeholder="Paste or type the waiver participants must accept before registering."></textarea>
+                </div>
               </div>
             </div>
 
-            <div class="form-row">
-              <div class="form-group">
-                <label for="editRegOpenDate" data-i18n="eventForm.regOpenDate">Registration Open Date *</label>
-                <input type="date" id="editRegOpenDate" required />
+            <div class="event-form-footer">
+              <div class="event-details-actions">
+                <label class="results-toggle" for="editEventResultsVisible" title="Show the Results link on this event's public tile when saved results are available.">
+                  <input type="checkbox" id="editEventResultsVisible" role="switch" />
+                  <span class="results-toggle-track" aria-hidden="true"></span>
+                  <span class="results-toggle-label" data-i18n="landing.resultsVisible">show results on event tile</span>
+                </label>
+                <button id="downloadQrBtn" type="button" class="action-btn" style="margin:0;">download QR code</button>
               </div>
-              <div class="form-group">
-                <label for="editRegCloseDate" data-i18n="eventForm.regCloseDate">Registration Close Date *</label>
-                <input type="date" id="editRegCloseDate" required />
-              </div>
+              <button type="submit" class="action-btn event-form-submit">
+                save changes
+              </button>
             </div>
-
-            <div class="form-group">
-              <label for="editEventLocation" data-i18n="eventForm.eventLocation">Event Location *</label>
-              <input type="text" id="editEventLocation" maxlength="100" required />
-            </div>
-
-            <div class="form-group">
-              <label data-i18n="eventForm.events">events</label>
-              <div id="editEventEventsCheckboxes" class="event-checkbox-grid">
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_patterns" /> <span data-i18n="eventForm.individualPatterns">individual patterns</span></label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_sparring" /> <span data-i18n="eventForm.individualSparring">individual sparring</span></label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_special_technique" /> <span data-i18n="eventForm.individualSpecialTechnique">individual special technique</span></label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="individual_power_test" /> <span data-i18n="eventForm.individualPowerTest">individual power test</span></label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_patterns" /> <span data-i18n="eventForm.teamPatterns">team patterns</span></label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_sparring" /> <span data-i18n="eventForm.teamSparring">team sparring</span></label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_special_technique" /> <span data-i18n="eventForm.teamSpecialTechnique">team special technique</span></label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="team_power_test" /> <span data-i18n="eventForm.teamPowerTest">team power test</span></label>
-                <label class="event-checkbox-item"><input type="checkbox" name="editEventType" value="pre_arranged_sparring" /> <span data-i18n="eventForm.preArrangedSparring">pre-arranged sparring</span></label>
-              </div>
-              <div class="custom-event-add-row">
-                <input type="text" id="editCustomEventInput" maxlength="40" data-i18n-placeholder="eventForm.addCustomEvent" placeholder="add custom event" />
-                <button type="button" id="editAddCustomEventBtn" class="action-btn custom-event-add-btn" data-i18n="eventForm.add">add</button>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="editEventLink" data-i18n="eventForm.eventLinkOptional">Event Link (optional)</label>
-              <input type="text" id="editEventLink" maxlength="255" placeholder="https://example.com/event-info" />
-            </div>
-
-            <div class="form-group">
-              <label for="editEventContact" data-i18n="eventForm.eventContactOptional">Event Contact Email (optional)</label>
-              <input type="email" id="editEventContact" maxlength="100" placeholder="contact@example.com" />
-            </div>
-
-            <div class="form-group">
-              <label for="editEventPoster" data-i18n="eventForm.eventPosterOptional">Event Poster (PNG, optional)</label>
-              <input type="file" id="editEventPoster" accept="image/png" />
-              <div id="currentPosterInfo" style="margin-top:8px; color:#aaa; font-size:12px;"></div>
-            </div>
-
-            <div class="form-group">
-              <label for="editEventWaiverRequired" style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
-                <input type="checkbox" id="editEventWaiverRequired" style="width:auto; margin:0;" />
-                <span data-i18n="eventForm.requireWaiver">Require waiver for registration</span>
-              </label>
-              <label for="editEventWaiverText" data-i18n="eventForm.waiverDocument">Waiver document (required if waiver is required)</label>
-              <textarea id="editEventWaiverText" rows="8" maxlength="50000" data-i18n-placeholder="eventForm.waiverPlaceholder" placeholder="Paste or type the waiver participants must accept before registering."></textarea>
-            </div>
-
-            <button type="submit" class="action-btn event-form-submit">
-              save changes
-            </button>
           </form>
         </div>
         
-        <div id="regTableContainer" style="display:none; margin-top:24px; padding-top:24px; border-top:1px solid rgba(0,212,255,0.25);">
+        <div id="regTableContainer">
           <div class="modal-section-header">
             <h3>registrations</h3>
             <div class="reg-table-actions">
@@ -361,6 +382,7 @@
               <button type="button" id="downloadRegCsvBtn" class="action-btn" style="margin:0;">download CSV</button>
             </div>
           </div>
+          <input type="search" id="regSearchInput" class="reg-search" placeholder="search" aria-label="search registrations" autocomplete="off">
           <div class="scrollable-table-wrapper">
             <table id="regTable" class="reg-table"></table>
           </div>
@@ -393,79 +415,91 @@
       <h2 class="modal-title" data-i18n="eventForm.title">event creation</h2>
 
       <form id="eventCreationForm" class="event-form">
-        <div class="form-group">
-          <label for="eventNameInput" data-i18n="eventForm.eventName">Event Name *</label>
-          <input type="text" id="eventNameInput" name="eventName" maxlength="100" required />
-        </div>
+        <div class="event-creation-columns">
+          <div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="eventNameInput" data-i18n="eventForm.eventName">Event Name *</label>
+                <input type="text" id="eventNameInput" name="eventName" maxlength="100" required />
+              </div>
+              <div class="form-group">
+                <label for="eventLocationInput" data-i18n="eventForm.eventLocation">Event Location *</label>
+                <input type="text" id="eventLocationInput" name="eventLocation" maxlength="100" required />
+              </div>
+            </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="eventDateStartInput" data-i18n="eventForm.eventStartDate">Event Start Date *</label>
-            <input type="date" id="eventDateStartInput" name="eventDateStart" required />
+            <div class="form-row">
+              <div class="form-group">
+                <label for="eventDateStartInput" data-i18n="eventForm.eventStartDate">Event Start Date *</label>
+                <input type="date" id="eventDateStartInput" name="eventDateStart" required />
+              </div>
+              <div class="form-group">
+                <label for="eventDateEndInput" data-i18n="eventForm.eventEndDate">Event End Date *</label>
+                <input type="date" id="eventDateEndInput" name="eventDateEnd" required />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="regOpenDateInput" data-i18n="eventForm.regOpenDate">Registration Open Date *</label>
+                <input type="date" id="regOpenDateInput" name="registrationOpenDate" required />
+              </div>
+              <div class="form-group">
+                <label for="regCloseDateInput" data-i18n="eventForm.regCloseDate">Registration Close Date *</label>
+                <input type="date" id="regCloseDateInput" name="registrationCloseDate" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label data-i18n="eventForm.events">events</label>
+              <div class="event-creation-events">
+                <div id="eventEventsCheckboxes" class="event-checkbox-grid">
+                  <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_patterns" /> <span data-i18n="eventForm.individualPatterns">individual patterns</span></label>
+                  <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_sparring" /> <span data-i18n="eventForm.individualSparring">individual sparring</span></label>
+                  <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_special_technique" /> <span data-i18n="eventForm.individualSpecialTechnique">individual special technique</span></label>
+                  <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_power_test" /> <span data-i18n="eventForm.individualPowerTest">individual power test</span></label>
+                  <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_patterns" /> <span data-i18n="eventForm.teamPatterns">team patterns</span></label>
+                  <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_sparring" /> <span data-i18n="eventForm.teamSparring">team sparring</span></label>
+                  <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_special_technique" /> <span data-i18n="eventForm.teamSpecialTechnique">team special technique</span></label>
+                  <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_power_test" /> <span data-i18n="eventForm.teamPowerTest">team power test</span></label>
+                  <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="pre_arranged_sparring" /> <span data-i18n="eventForm.preArrangedSparring">pre-arranged sparring</span></label>
+                </div>
+                <div class="event-creation-custom">
+                  <div id="eventCustomEventsCheckboxes" class="event-checkbox-grid"></div>
+                  <div class="custom-event-add-row">
+                    <input type="text" id="customEventInput" maxlength="40" data-i18n-placeholder="eventForm.addCustomEvent" placeholder="add custom event" />
+                    <button type="button" id="addCustomEventBtn" class="action-btn custom-event-add-btn" data-i18n="eventForm.add">add</button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="form-group">
-            <label for="eventDateEndInput" data-i18n="eventForm.eventEndDate">Event End Date *</label>
-            <input type="date" id="eventDateEndInput" name="eventDateEnd" required />
+
+          <div>
+            <div class="form-group">
+              <label for="eventLinkInput" data-i18n="eventForm.eventLinkOptional">Event Link (optional)</label>
+              <input type="text" id="eventLinkInput" name="eventLink" maxlength="255" placeholder="https://example.com/event-info" />
+            </div>
+
+            <div class="form-group">
+              <label for="eventContactInput" data-i18n="eventForm.eventContactOptional">Event Contact Email (optional)</label>
+              <input type="email" id="eventContactInput" name="eventContact" maxlength="100" placeholder="contact@example.com" />
+            </div>
+
+            <div class="form-group">
+              <label for="eventPosterInput" data-i18n="eventForm.eventPosterOptional">Event Poster (PNG, optional)</label>
+              <input type="file" id="eventPosterInput" name="eventPoster" accept="image/png" />
+            </div>
+
+            <div class="form-group">
+              <label for="eventWaiverRequiredInput" style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                <input type="checkbox" id="eventWaiverRequiredInput" name="waiverRequired" style="width:auto; margin:0;" />
+                <span data-i18n="eventForm.requireWaiver">Require waiver for registration</span>
+              </label>
+              <label for="eventWaiverTextInput" data-i18n="eventForm.waiverDocument">Waiver document (required if waiver is required)</label>
+              <textarea id="eventWaiverTextInput" name="waiverText" rows="8" maxlength="50000" data-i18n-placeholder="eventForm.waiverPlaceholder" placeholder="Paste or type the waiver participants must accept before registering."></textarea>
+            </div>
           </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label for="regOpenDateInput" data-i18n="eventForm.regOpenDate">Registration Open Date *</label>
-            <input type="date" id="regOpenDateInput" name="registrationOpenDate" required />
-          </div>
-          <div class="form-group">
-            <label for="regCloseDateInput" data-i18n="eventForm.regCloseDate">Registration Close Date *</label>
-            <input type="date" id="regCloseDateInput" name="registrationCloseDate" required />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="eventLocationInput" data-i18n="eventForm.eventLocation">Event Location *</label>
-          <input type="text" id="eventLocationInput" name="eventLocation" maxlength="100" required />
-        </div>
-
-        <div class="form-group">
-          <label data-i18n="eventForm.events">events</label>
-          <div id="eventEventsCheckboxes" class="event-checkbox-grid">
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_patterns" /> <span data-i18n="eventForm.individualPatterns">individual patterns</span></label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_sparring" /> <span data-i18n="eventForm.individualSparring">individual sparring</span></label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_special_technique" /> <span data-i18n="eventForm.individualSpecialTechnique">individual special technique</span></label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="individual_power_test" /> <span data-i18n="eventForm.individualPowerTest">individual power test</span></label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_patterns" /> <span data-i18n="eventForm.teamPatterns">team patterns</span></label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_sparring" /> <span data-i18n="eventForm.teamSparring">team sparring</span></label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_special_technique" /> <span data-i18n="eventForm.teamSpecialTechnique">team special technique</span></label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="team_power_test" /> <span data-i18n="eventForm.teamPowerTest">team power test</span></label>
-            <label class="event-checkbox-item"><input type="checkbox" name="eventType" value="pre_arranged_sparring" /> <span data-i18n="eventForm.preArrangedSparring">pre-arranged sparring</span></label>
-          </div>
-          <div class="custom-event-add-row">
-            <input type="text" id="customEventInput" maxlength="40" data-i18n-placeholder="eventForm.addCustomEvent" placeholder="add custom event" />
-            <button type="button" id="addCustomEventBtn" class="action-btn custom-event-add-btn" data-i18n="eventForm.add">add</button>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="eventLinkInput" data-i18n="eventForm.eventLinkOptional">Event Link (optional)</label>
-          <input type="text" id="eventLinkInput" name="eventLink" maxlength="255" placeholder="https://example.com/event-info" />
-        </div>
-
-        <div class="form-group">
-          <label for="eventContactInput" data-i18n="eventForm.eventContactOptional">Event Contact Email (optional)</label>
-          <input type="email" id="eventContactInput" name="eventContact" maxlength="100" placeholder="contact@example.com" />
-        </div>
-
-        <div class="form-group">
-          <label for="eventPosterInput" data-i18n="eventForm.eventPosterOptional">Event Poster (PNG, optional)</label>
-          <input type="file" id="eventPosterInput" name="eventPoster" accept="image/png" />
-        </div>
-
-        <div class="form-group">
-          <label for="eventWaiverRequiredInput" style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
-            <input type="checkbox" id="eventWaiverRequiredInput" name="waiverRequired" style="width:auto; margin:0;" />
-            <span data-i18n="eventForm.requireWaiver">Require waiver for registration</span>
-          </label>
-          <label for="eventWaiverTextInput" data-i18n="eventForm.waiverDocument">Waiver document (required if waiver is required)</label>
-          <textarea id="eventWaiverTextInput" name="waiverText" rows="8" maxlength="50000" data-i18n-placeholder="eventForm.waiverPlaceholder" placeholder="Paste or type the waiver participants must accept before registering."></textarea>
         </div>
 
         <button type="submit" class="action-btn event-form-submit" data-i18n="eventForm.submitEventRequest">
@@ -1236,16 +1270,15 @@
     }
 
     function applyOrganizerEventToRegistration() {
-      var eventId = selectedOrganizerEventId();
-      var select = document.getElementById('eventRegSelect');
       var overlay = document.getElementById('eventRegistrationOverlay');
-      if (!select || !eventId) return;
-      if (![...select.options].some(function(opt) { return opt.value === eventId; })) return;
-      if (select.value === eventId) return;
-      select.value = eventId;
-      if (overlay && overlay.style.display === 'flex') {
-        select.dispatchEvent(new Event('change'));
+      if (!overlay || overlay.style.display !== 'flex') return;
+      if (typeof showManagedEvent !== 'function') return;
+      var select = document.getElementById('eventRegSelect');
+      var eventId = selectedOrganizerEventId();
+      if (select && eventId && [...select.options].some(function(opt) { return opt.value === eventId; })) {
+        select.value = eventId;
       }
+      showManagedEvent(select ? select.value : eventId);
     }
 
     function applyOrganizerEventToResults() {
@@ -1474,7 +1507,7 @@
       document.getElementById('eventCreationForm').reset();
       document.getElementById('eventCreationForm').hidden = false;
       document.getElementById('eventCreationSuccess').hidden = true;
-      clearCustomEventCheckboxes(document.getElementById('eventEventsCheckboxes'));
+      clearCustomEventCheckboxes(document.getElementById('eventCustomEventsCheckboxes'));
       const customInput = document.getElementById('customEventInput');
       if (customInput) customInput.value = '';
       hideEventCreationConfirm();
@@ -1512,12 +1545,21 @@
       closeOverlay('eventRegistrationOverlay', 'close_event_registration');
     };
 
+    function setEventRegSelectVisible(show) {
+      const wrap = document.getElementById('eventRegSelectWrap');
+      if (wrap) wrap.hidden = !show;
+    }
+
     function showEventManagementSuccess() {
       const emptyState = document.getElementById('eventRegEmptyState');
       const content = document.getElementById('eventRegContent');
       const success = document.getElementById('eventManagementSuccess');
+      setEventRegSelectVisible(false);
       if (emptyState) emptyState.style.display = 'none';
-      if (content) content.style.display = 'none';
+      if (content) {
+        content.style.display = '';
+        content.classList.remove('is-open');
+      }
       if (success) success.hidden = false;
     }
 
@@ -1527,16 +1569,27 @@
       const success = document.getElementById('eventManagementSuccess');
       const details = document.getElementById('eventDetailsContainer');
       const regs = document.getElementById('regTableContainer');
-      const select = document.getElementById('eventRegSelect');
       if (success) success.hidden = true;
+      setEventRegSelectVisible(false);
       if (emptyState) emptyState.style.display = 'none';
-      if (content) content.style.display = 'none';
-      if (details) details.style.display = 'none';
-      if (regs) regs.style.display = 'none';
-      if (select) select.value = '';
+      if (content) {
+        content.style.display = '';
+        content.classList.remove('is-open');
+      }
+      if (details) {
+        details.style.display = '';
+        details.classList.remove('is-open');
+      }
+      if (regs) {
+        regs.style.display = '';
+        regs.classList.remove('is-open');
+      }
+      eventManageTab = 'details';
+      const tabs = document.getElementById('eventManageTabs');
+      if (tabs) tabs.hidden = true;
       const editForm = document.getElementById('eventEditForm');
       if (editForm) editForm.reset();
-      clearCustomEventCheckboxes(document.getElementById('editEventEventsCheckboxes'));
+      clearCustomEventCheckboxes(document.getElementById('editCustomEventsCheckboxes'));
       const editCustomInput = document.getElementById('editCustomEventInput');
       if (editCustomInput) editCustomInput.value = '';
     }
@@ -1553,15 +1606,19 @@
           if (success && !success.hidden) {
             // Keep success panel visible after a save refresh.
             document.getElementById('eventRegEmptyState').style.display = 'none';
-            document.getElementById('eventRegContent').style.display = 'none';
+            document.getElementById('eventRegContent').classList.remove('is-open');
             return;
           }
           if (clientEvents.length === 0) {
-            document.getElementById('eventRegEmptyState').style.display = 'block';
-            document.getElementById('eventRegContent').style.display = 'none';
+            const empty = document.getElementById('eventRegEmptyState');
+            setEventRegSelectVisible(false);
+            if (empty) {
+              empty.style.display = 'block';
+              empty.textContent = 'you have no events';
+            }
+            document.getElementById('eventRegContent').classList.remove('is-open');
           } else {
-            document.getElementById('eventRegEmptyState').style.display = 'none';
-            document.getElementById('eventRegContent').style.display = 'block';
+            setEventRegSelectVisible(true);
             populateEventSelect();
           }
         })
@@ -1570,22 +1627,59 @@
         });
     }
 
+    function managedEventName(eventId) {
+      const event = (clientEvents || []).find(function(ev) {
+        return String(ev.id) === String(eventId);
+      });
+      return (event && event.event_name) ? event.event_name : 'event';
+    }
+
     function populateEventSelect() {
       const select = document.getElementById('eventRegSelect');
+      if (!select) return;
       select.innerHTML = '<option value="">-- choose an event --</option>';
-      
-      clientEvents.forEach(event => {
+      clientEvents.forEach(function(event) {
         const option = document.createElement('option');
-        option.value = event.id;
-        const startDate = (function () {
-          var d = calendarDateFromValue(event.event_date_start);
-          return d ? d.toLocaleDateString() : '';
-        }());
+        option.value = String(event.id);
+        const start = calendarDateFromValue(event.event_date_start);
+        const startDate = start ? start.toLocaleDateString() : '';
         const status = event.active ? 'active' : 'pending';
         option.textContent = event.event_name + ' (' + startDate + ') - ' + status;
         select.appendChild(option);
       });
-      applyOrganizerEventToRegistration();
+      const preferred = selectedOrganizerEventId();
+      if (preferred && [...select.options].some(function(opt) { return opt.value === preferred; })) {
+        select.value = preferred;
+      }
+      showManagedEvent(select.value);
+    }
+
+    function showManagedEvent(eventId) {
+      const id = String(eventId || '').trim();
+      const event = (clientEvents || []).find(function(ev) {
+        return String(ev.id) === id;
+      });
+      const empty = document.getElementById('eventRegEmptyState');
+      const content = document.getElementById('eventRegContent');
+      const select = document.getElementById('eventRegSelect');
+      if (select && [...select.options].some(function(opt) { return opt.value === id; }) && select.value !== id) {
+        select.value = id;
+      }
+      setEventRegSelectVisible(clientEvents.length > 0);
+      if (!event) {
+        if (empty) {
+          empty.style.display = 'block';
+          empty.textContent = clientEvents.length ? 'choose an event' : 'you have no events';
+        }
+        if (content) content.classList.remove('is-open');
+        setEventManageTab('details');
+        return;
+      }
+      if (empty) empty.style.display = 'none';
+      if (content) content.classList.add('is-open');
+      loadEventDetails(id);
+      loadRegistrations(id);
+      setEventManageTab(eventManageTab);
     }
 
     const STANDARD_EVENT_TYPE_KEYS = [
@@ -1624,7 +1718,8 @@
 
     function addCustomEventCheckbox(container, checkboxName, key, checked) {
       if (!container || !key) return false;
-      const existing = container.querySelector('input[value="' + key + '"]');
+      const scope = container.closest('.event-creation-events') || container;
+      const existing = scope.querySelector('input[name="' + checkboxName + '"][value="' + key + '"]');
       if (existing) {
         existing.checked = !!checked;
         return false;
@@ -1661,27 +1756,43 @@
       input.focus();
     }
 
+    var eventManageTab = 'details';
+
+    function setEventManageTab(tab) {
+      eventManageTab = tab === 'registrations' ? 'registrations' : 'details';
+      const hasEvent = !!selectedEventId();
+      const tabs = document.getElementById('eventManageTabs');
+      const details = document.getElementById('eventDetailsContainer');
+      const regs = document.getElementById('regTableContainer');
+      const detailsBtn = document.getElementById('eventDetailsTabBtn');
+      const regsBtn = document.getElementById('eventRegistrationsTabBtn');
+      if (tabs) tabs.hidden = !hasEvent;
+      if (details) details.classList.toggle('is-open', hasEvent && eventManageTab === 'details');
+      if (regs) regs.classList.toggle('is-open', hasEvent && eventManageTab === 'registrations');
+      if (detailsBtn) detailsBtn.classList.toggle('tab-active', eventManageTab === 'details');
+      if (regsBtn) regsBtn.classList.toggle('tab-active', eventManageTab === 'registrations');
+    }
+
+    document.getElementById('eventDetailsTabBtn').onclick = function() {
+      setEventManageTab('details');
+    };
+
+    document.getElementById('eventRegistrationsTabBtn').onclick = function() {
+      setEventManageTab('registrations');
+    };
+
     document.getElementById('eventRegSelect').addEventListener('change', function() {
       const eventId = this.value;
       logInteraction('event_registration_event_selected', { eventId: eventId || null });
       if (eventId && eventId !== selectedOrganizerEventId()) {
         setOrganizerEvent(eventId, { skipLocal: true });
       }
-      if (!eventId) {
-        document.getElementById('regTableContainer').style.display = 'none';
-        document.getElementById('eventDetailsContainer').style.display = 'none';
-        return;
-      }
-      
-      loadEventDetails(eventId);
-      loadRegistrations(eventId);
+      showManagedEvent(eventId);
     });
 
     function loadEventDetails(eventId) {
       const event = clientEvents.find(e => e.id == eventId);
       if (!event) return;
-      
-      document.getElementById('eventDetailsContainer').style.display = 'block';
       
       document.getElementById('editEventName').value = event.event_name || '';
       document.getElementById('editEventDateStart').value = event.event_date_start ? event.event_date_start.split('T')[0] : '';
@@ -1693,10 +1804,12 @@
       document.getElementById('editEventContact').value = event.event_contact || '';
       document.getElementById('editEventWaiverRequired').checked =
         event.waiver_required === 1 || event.waiver_required === true || event.waiver_required === '1';
+      document.getElementById('editEventResultsVisible').checked =
+        Number(event.results_visible) === 1 || event.results_visible === true;
       document.getElementById('editEventWaiverText').value = event.waiver_text || '';
       
-      const editCheckboxContainer = document.getElementById('editEventEventsCheckboxes');
-      clearCustomEventCheckboxes(editCheckboxContainer);
+      const editCustomContainer = document.getElementById('editCustomEventsCheckboxes');
+      clearCustomEventCheckboxes(editCustomContainer);
 
       const eventTypes = (event.event_events || '').split(';').map(function(part) {
         return part.trim();
@@ -1709,7 +1822,7 @@
 
       eventTypes.forEach(function(key) {
         if (STANDARD_EVENT_TYPE_KEYS.indexOf(key) === -1) {
-          addCustomEventCheckbox(editCheckboxContainer, 'editEventType', key, true);
+          addCustomEventCheckbox(editCustomContainer, 'editEventType', key, true);
         }
       });
       
@@ -1724,14 +1837,14 @@
     document.getElementById('eventEditForm').addEventListener('submit', function(e) {
       e.preventDefault();
       
-      const eventId = document.getElementById('eventRegSelect').value;
+      const eventId = selectedEventId();
       if (!eventId) {
         showAppMessage({ title: 'select an event', message: 'Please select an event.' });
         return;
       }
       
       const selectedEventTypes = Array.from(
-        document.querySelectorAll('#editEventEventsCheckboxes input[name="editEventType"]:checked')
+        document.querySelectorAll('#eventEditForm input[name="editEventType"]:checked')
       ).map(input => input.value);
 
       const editWaiverRequired = document.getElementById('editEventWaiverRequired').checked;
@@ -1805,7 +1918,7 @@
       loadClientEvents();
     };
     document.getElementById('downloadQrBtn').addEventListener('click', function() {
-      const eventId = document.getElementById('eventRegSelect').value;
+      const eventId = selectedEventId();
       if (!eventId) {
         showAppMessage({ title: 'select an event', message: 'Please select an event.' });
         return;
@@ -1833,9 +1946,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            const eventSelect = document.getElementById('eventRegSelect');
-            const eventName = eventSelect.options[eventSelect.selectedIndex].text.split('(')[0].trim();
-            const safeEventName = eventName.replace(/[^a-zA-Z0-9]/g, '_');
+            const safeEventName = managedEventName(eventId).replace(/[^a-zA-Z0-9]/g, '_');
             a.download = 'qr_code_' + safeEventName + '_' + eventId + '.png';
             document.body.appendChild(a);
             a.click();
@@ -1850,11 +1961,68 @@
       }, 100);
     });
 
+    const resultsVisibleToggle = document.getElementById('editEventResultsVisible');
+    resultsVisibleToggle.addEventListener('change', function() {
+      const input = this;
+      const eventId = selectedEventId();
+      const desiredVisible = input.checked;
+      if (!eventId) {
+        input.checked = !desiredVisible;
+        showAppMessage({ title: 'select an event', message: 'Please select an event.' });
+        return;
+      }
+
+      const toggleLabel = input.closest('.results-toggle');
+      input.disabled = true;
+      if (toggleLabel) toggleLabel.classList.add('is-saving');
+      logInteraction('event_results_visibility_toggle', {
+        eventId: eventId,
+        resultsVisible: desiredVisible
+      });
+
+      fetch('/api/client-events/' + encodeURIComponent(eventId) + '/results-visibility', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resultsVisible: desiredVisible })
+      })
+        .then(function(res) {
+          return res.json().catch(function() { return {}; }).then(function(body) {
+            if (!res.ok || !body.success) {
+              throw new Error((body && body.error) || 'Unable to update results visibility.');
+            }
+            return body;
+          });
+        })
+        .then(function(body) {
+          const savedVisible = Number(body.resultsVisible) === 1;
+          const event = (clientEvents || []).find(function(ev) {
+            return String(ev.id) === String(eventId);
+          });
+          if (event) event.results_visible = savedVisible ? 1 : 0;
+          if (String(selectedEventId()) === String(eventId)) {
+            input.checked = savedVisible;
+          }
+        })
+        .catch(function(err) {
+          if (String(selectedEventId()) === String(eventId)) {
+            input.checked = !desiredVisible;
+          }
+          showAppMessage({
+            title: 'update failed',
+            message: (err && err.message) || 'Unable to update results visibility.'
+          });
+        })
+        .finally(function() {
+          input.disabled = false;
+          if (toggleLabel) toggleLabel.classList.remove('is-saving');
+        });
+    });
+
     const REG_DISPLAY_FIELDS = [
-      'role',
-      'contact_email',
       'first_name',
       'last_name',
+      'role',
+      'contact_email',
       'dob',
       'rank',
       'gender',
@@ -1904,6 +2072,8 @@
     const REG_UMPIRE_CLASS_OPTIONS = ['', 'Class A', 'Class B', 'Class C', 'Class D'];
 
     function loadRegistrations(eventId) {
+      const search = document.getElementById('regSearchInput');
+      if (search) search.value = '';
       fetch('/api/client-events/' + eventId + '/registrations')
         .then(res => {
           if (!res.ok) throw new Error('Server error');
@@ -1936,7 +2106,9 @@
     }
 
     function selectedEventId() {
-      return document.getElementById('eventRegSelect').value;
+      const select = document.getElementById('eventRegSelect');
+      if (select) return String(select.value || '').trim();
+      return selectedOrganizerEventId();
     }
 
     function isRegistrationFlag(field) {
@@ -2099,18 +2271,20 @@
       }
 
       const actionCell = document.createElement('td');
+      actionCell.className = 'reg-freeze reg-freeze-delete';
       const deleteBtn = document.createElement('button');
       deleteBtn.type = 'button';
       deleteBtn.className = 'action-btn reg-delete-btn';
-      deleteBtn.textContent = 'delete';
+      deleteBtn.textContent = 'x';
+      deleteBtn.setAttribute('aria-label', 'delete');
       actionCell.appendChild(deleteBtn);
       row.appendChild(actionCell);
 
       REG_DISPLAY_FIELDS.forEach(function(field) {
         const cell = document.createElement('td');
-        if (isRegistrationFlag(field)) {
-          cell.className = 'reg-flag-cell';
-        }
+        if (isRegistrationFlag(field)) cell.className = 'reg-flag-cell';
+        if (field === 'first_name') cell.classList.add('reg-freeze', 'reg-freeze-first');
+        if (field === 'last_name') cell.classList.add('reg-freeze', 'reg-freeze-last');
         cell.appendChild(buildRegistrationFieldControl(field, reg ? reg[field] : ''));
         row.appendChild(cell);
       });
@@ -2124,7 +2298,8 @@
       const emptyMsg = document.getElementById('regEmptyMessage');
       const rows = registrations || [];
 
-      container.style.display = 'block';
+      container.style.display = '';
+      container.classList.toggle('is-open', eventManageTab === 'registrations' && !!selectedEventId());
       table.style.display = 'table';
       emptyMsg.style.display = rows.length === 0 ? 'block' : 'none';
 
@@ -2133,13 +2308,14 @@
       const thead = document.createElement('thead');
       const headerRow = document.createElement('tr');
       const actionHeader = document.createElement('th');
+      actionHeader.className = 'reg-freeze reg-freeze-delete';
       actionHeader.textContent = '';
       headerRow.appendChild(actionHeader);
       REG_DISPLAY_FIELDS.forEach(function(field) {
         const th = document.createElement('th');
-        if (isRegistrationFlag(field)) {
-          th.className = 'reg-flag-cell';
-        }
+        if (isRegistrationFlag(field)) th.className = 'reg-flag-cell';
+        if (field === 'first_name') th.classList.add('reg-freeze', 'reg-freeze-first');
+        if (field === 'last_name') th.classList.add('reg-freeze', 'reg-freeze-last');
         th.textContent = field.replace(/_/g, ' ');
         headerRow.appendChild(th);
       });
@@ -2152,6 +2328,45 @@
 
       table.appendChild(thead);
       table.appendChild(tbody);
+      applyRegistrationSearch();
+    }
+
+    function registrationRowSearchText(row) {
+      const parts = [];
+      row.querySelectorAll('[data-field]').forEach(function(input) {
+        if (input.type === 'checkbox') {
+          if (input.checked) parts.push(input.getAttribute('aria-label') || '');
+        } else {
+          parts.push(input.value || '');
+        }
+      });
+      return parts.join(' ').toLowerCase();
+    }
+
+    function applyRegistrationSearch() {
+      const search = document.getElementById('regSearchInput');
+      const query = search ? search.value.trim().toLowerCase() : '';
+      const table = document.getElementById('regTable');
+      const emptyMsg = document.getElementById('regEmptyMessage');
+      const rows = table ? table.querySelectorAll('tbody tr') : [];
+      let visible = 0;
+
+      rows.forEach(function(row) {
+        const show = !query || !row.dataset.regId || registrationRowSearchText(row).indexOf(query) !== -1;
+        row.hidden = !show;
+        if (show) visible += 1;
+      });
+
+      if (!emptyMsg) return;
+      if (!rows.length) {
+        emptyMsg.textContent = 'no registrations found for this event. use add registration to create one.';
+        emptyMsg.style.display = 'block';
+      } else if (!visible) {
+        emptyMsg.textContent = 'no registrations match that search.';
+        emptyMsg.style.display = 'block';
+      } else {
+        emptyMsg.style.display = 'none';
+      }
     }
 
     function registrationPayloadFromRow(row) {
@@ -2254,11 +2469,8 @@
       const registrationId = row.dataset.regId;
       if (!registrationId) {
         row.remove();
-        const table = document.getElementById('regTable');
-        const remaining = table ? table.querySelectorAll('tbody tr') : [];
-        const emptyMsg = document.getElementById('regEmptyMessage');
-        if (emptyMsg) emptyMsg.style.display = remaining.length === 0 ? 'block' : 'none';
         syncRegistrationCacheFromTable();
+        applyRegistrationSearch();
         return;
       }
 
@@ -2277,11 +2489,8 @@
           .then(function() {
             logInteraction('registration_row_delete', { eventId: eventId, registrationId: registrationId });
             row.remove();
-            const table = document.getElementById('regTable');
-            const remaining = table ? table.querySelectorAll('tbody tr') : [];
-            const emptyMsg = document.getElementById('regEmptyMessage');
-            if (emptyMsg) emptyMsg.style.display = remaining.length === 0 ? 'block' : 'none';
             syncRegistrationCacheFromTable();
+            applyRegistrationSearch();
           })
           .catch(function(err) {
             logInteraction('registration_row_delete_error', {
@@ -2320,6 +2529,7 @@
 
       const row = buildRegistrationRow({});
       tbody.appendChild(row);
+      applyRegistrationSearch();
       logInteraction('registration_row_added', { eventId: eventId });
       const firstInput = row.querySelector('input, select');
       if (firstInput) firstInput.focus();
@@ -2340,6 +2550,12 @@
         const row = deleteBtn.closest('tr');
         if (row) deleteRegistrationRow(row);
       });
+    }
+
+    const regSearchInput = document.getElementById('regSearchInput');
+    if (regSearchInput && !regSearchInput.dataset.bound) {
+      regSearchInput.dataset.bound = '1';
+      regSearchInput.addEventListener('input', applyRegistrationSearch);
     }
 
     document.getElementById('addRegBtn').onclick = function() {
@@ -2377,9 +2593,7 @@
       const a = document.createElement('a');
       a.href = url;
 
-      const eventSelect = document.getElementById('eventRegSelect');
-      const eventName = eventSelect.options[eventSelect.selectedIndex].text.split('(')[0].trim();
-      const safeEventName = eventName.replace(/[^a-zA-Z0-9]/g, '_');
+      const safeEventName = managedEventName(selectedEventId()).replace(/[^a-zA-Z0-9]/g, '_');
       a.download = 'registrations_' + safeEventName + '_' + Date.now() + '.csv';
 
       document.body.appendChild(a);
@@ -2959,7 +3173,7 @@
       e.preventDefault();
       
       const selectedEventTypes = Array.from(
-        document.querySelectorAll('#eventEventsCheckboxes input[name="eventType"]:checked')
+        document.querySelectorAll('#eventCreationForm input[name="eventType"]:checked')
       ).map(function(input) { return input.value; });
 
       const eventName = document.getElementById('eventNameInput').value.trim();
@@ -3025,24 +3239,24 @@
     };
 
     document.getElementById('addCustomEventBtn').onclick = function() {
-      addCustomEventFromInput('customEventInput', 'eventEventsCheckboxes', 'eventType');
+      addCustomEventFromInput('customEventInput', 'eventCustomEventsCheckboxes', 'eventType');
     };
 
     document.getElementById('customEventInput').addEventListener('keydown', function(e) {
       if (e.key === 'Enter') {
         e.preventDefault();
-        addCustomEventFromInput('customEventInput', 'eventEventsCheckboxes', 'eventType');
+        addCustomEventFromInput('customEventInput', 'eventCustomEventsCheckboxes', 'eventType');
       }
     });
 
     document.getElementById('editAddCustomEventBtn').onclick = function() {
-      addCustomEventFromInput('editCustomEventInput', 'editEventEventsCheckboxes', 'editEventType');
+      addCustomEventFromInput('editCustomEventInput', 'editCustomEventsCheckboxes', 'editEventType');
     };
 
     document.getElementById('editCustomEventInput').addEventListener('keydown', function(e) {
       if (e.key === 'Enter') {
         e.preventDefault();
-        addCustomEventFromInput('editCustomEventInput', 'editEventEventsCheckboxes', 'editEventType');
+        addCustomEventFromInput('editCustomEventInput', 'editCustomEventsCheckboxes', 'editEventType');
       }
     });
 

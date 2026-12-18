@@ -544,6 +544,7 @@ function openDivisionModal(divisionId) {
   const listEl = document.getElementById('liveDivisionModalList');
   const emptyEl = document.getElementById('liveDivisionModalEmpty');
   const pdfLink = document.getElementById('liveDivisionModalPdf');
+  const warmupLink = document.getElementById('liveDivisionModalWarmup');
   if (!modal || !titleEl || !listEl || !emptyEl) return;
 
   const entry = catalogEntry(divisionId);
@@ -561,6 +562,18 @@ function openDivisionModal(divisionId) {
     } else {
       pdfLink.removeAttribute('href');
       pdfLink.hidden = true;
+    }
+  }
+  if (warmupLink) {
+    const placement = divisionPlacementInfo(divisionId);
+    const eventId = String(ctx.eventId || '').trim();
+    if (placement && eventId) {
+      const ring = placement.ringIndex + 1;
+      warmupLink.href = `/warmup-monitor?eventId=${encodeURIComponent(eventId)}&ring=${encodeURIComponent(ring)}`;
+      warmupLink.hidden = false;
+    } else {
+      warmupLink.removeAttribute('href');
+      warmupLink.hidden = true;
     }
   }
   if (!athletes.length) {

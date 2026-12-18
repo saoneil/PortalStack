@@ -1851,6 +1851,7 @@ html.live-tool .live-division-modal-schedule {
 .live-division-modal-pdf {
   display: inline-block;
   margin-top: 8px;
+  margin-right: 16px;
   color: var(--live-accent, #0b6e4f);
   font-size: 14px;
   font-weight: 700;

@@ -378,6 +378,26 @@ h2 {
   display: none !important;
 }
 
+.event-live-score-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.event-live-score-links[hidden] {
+  display: none !important;
+}
+
+.event-draws-icon {
+  display: inline-block;
+  line-height: 1;
+  vertical-align: middle;
+  transform: rotate(-90deg);
+  color: #ffd700;
+}
+
 .status-message.error {
   color: #ff8a8a;
 }

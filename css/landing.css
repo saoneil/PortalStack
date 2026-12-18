@@ -550,6 +550,87 @@ table button:hover {
   min-width: 0;
 }
 
+.event-details-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.results-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 2px solid rgba(0, 212, 255, 0.45);
+  border-radius: 8px;
+  color: #ddd;
+  font-size: 14px;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.results-toggle:hover {
+  border-color: #00d4ff;
+  box-shadow: 0 0 12px rgba(0, 212, 255, 0.25);
+}
+
+.results-toggle.is-saving {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.results-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.results-toggle-track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: #555;
+  transition: background 0.2s ease;
+}
+
+.results-toggle-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease;
+}
+
+.results-toggle input:checked + .results-toggle-track {
+  background: #00c853;
+}
+
+.results-toggle input:checked + .results-toggle-track::after {
+  transform: translateX(16px);
+}
+
+.results-toggle input:focus-visible + .results-toggle-track {
+  outline: 2px solid #00d4ff;
+  outline-offset: 2px;
+}
+
+.results-toggle input:disabled + .results-toggle-track {
+  opacity: 0.6;
+}
+
 .release-notes-overlay {
   display: none;
   position: fixed;
@@ -1013,6 +1094,97 @@ table button:hover {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  max-width: none;
+  width: 96vw;
+  height: 94vh;
+  min-height: 94vh;
+}
+
+#eventCreationOverlay .event-form,
+#eventRegistrationOverlay .event-form {
+  max-width: none;
+  width: 100%;
+}
+
+#eventCreationForm .event-creation-columns,
+#eventEditForm .event-creation-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 40px;
+  align-items: start;
+}
+
+#eventCreationForm .event-creation-columns > div,
+#eventEditForm .event-creation-columns > div {
+  min-width: 0;
+}
+
+#eventCreationForm .event-creation-events,
+#eventEditForm .event-creation-events {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 20px;
+  align-items: start;
+}
+
+#eventCreationForm .event-creation-custom,
+#eventEditForm .event-creation-custom {
+  min-width: 0;
+}
+
+#eventCreationForm .event-creation-custom .event-checkbox-grid,
+#eventEditForm .event-creation-custom .event-checkbox-grid {
+  margin-top: 0;
+}
+
+#eventCreationForm .event-creation-custom .event-checkbox-grid:empty,
+#eventEditForm .event-creation-custom .event-checkbox-grid:empty {
+  display: none;
+}
+
+#eventCreationForm .event-creation-custom .event-checkbox-grid:empty + .custom-event-add-row,
+#eventEditForm .event-creation-custom .event-checkbox-grid:empty + .custom-event-add-row {
+  margin-top: 0;
+}
+
+#eventCreationOverlay .modal-title,
+#eventRegistrationOverlay .modal-title {
+  margin-bottom: 12px;
+}
+
+#eventCreationForm .form-group,
+#eventEditForm .form-group {
+  margin-bottom: 12px;
+}
+
+#eventCreationForm .event-form-submit {
+  align-self: center;
+  margin-top: auto;
+  margin-bottom: 0;
+}
+
+#eventCreationForm #eventWaiverTextInput,
+#eventEditForm #editEventWaiverText {
+  min-height: 96px;
+  resize: none;
+}
+
+#eventCreationOverlay .large-modal-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#eventCreationForm {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#eventCreationForm .event-creation-columns {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 #eventCreationOverlay .large-modal-body,
@@ -1023,6 +1195,119 @@ table button:hover {
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+#eventCreationOverlay .large-modal-body {
+  overflow: hidden;
+}
+
+#eventRegistrationOverlay .large-modal-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#eventRegSelectWrap {
+  flex: 0 0 auto;
+}
+
+#eventRegSelectWrap[hidden] {
+  display: none;
+}
+
+#eventRegContent {
+  display: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+#eventRegContent.is-open {
+  display: flex;
+}
+
+#eventManageTabs.tab-container {
+  flex: 0 0 auto;
+  margin-bottom: 12px;
+}
+
+#eventManageTabs[hidden] {
+  display: none;
+}
+
+#eventDetailsContainer,
+#regTableContainer {
+  display: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+#eventDetailsContainer.is-open,
+#regTableContainer.is-open {
+  display: flex;
+}
+
+#eventEditForm {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+#eventEditForm .event-creation-columns {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.event-form-footer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.event-form-footer .event-details-actions {
+  justify-content: center;
+}
+
+#eventEditForm .event-form-submit {
+  margin: 0;
+}
+
+#regTableContainer .modal-section-header {
+  flex: 0 0 auto;
+  margin-bottom: 8px;
+}
+
+.reg-search {
+  flex: 0 0 auto;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 8px;
+  padding: 4px 8px;
+  background: #111;
+  color: #ddd;
+  border: 1px solid #00d4ff55;
+  border-radius: 0;
+  font: inherit;
+  font-size: 13px;
+}
+
+.reg-search:focus {
+  outline: none;
+  border-color: #00d4ff;
+}
+
+#eventRegistrationOverlay #regTableContainer .scrollable-table-wrapper {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
 }
 
 #eventCreationOverlay .modal-close-btn,
@@ -1336,9 +1621,26 @@ table button:hover {
 }
 
 .reg-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
+  width: max-content;
+  min-width: 0;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: visible;
+  font-size: 12px;
+}
+
+.reg-table th,
+.reg-table td {
+  border: none;
+  box-shadow: none;
+  padding: 1px 6px;
+  font-size: 12px;
+  font-weight: normal;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .reg-table th {
@@ -1346,20 +1648,60 @@ table button:hover {
   top: 0;
   background: #005577 !important;
   color: #fff !important;
-  padding: 12px 10px;
+  padding: 3px 6px;
   text-align: left;
   font-weight: bold;
-  border-bottom: 2px solid #00d4ff;
+  border-bottom: 1px solid #00d4ff;
   z-index: 10;
 }
 
 .reg-table td {
-  padding: 10px;
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid #2a2a2a;
   color: #ddd;
 }
 
-.reg-table tr:hover {
+.reg-table .reg-freeze {
+  position: sticky;
+  box-sizing: border-box;
+  background: #1a1a1a;
+  z-index: 3;
+}
+
+.reg-table th.reg-freeze {
+  z-index: 12;
+  background: #005577 !important;
+}
+
+.reg-table .reg-freeze-delete {
+  left: 0;
+  width: 28px;
+  min-width: 28px;
+  max-width: 28px;
+  padding-left: 2px;
+  padding-right: 2px;
+  text-align: center;
+}
+
+.reg-table .reg-freeze-first {
+  left: 28px;
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+.reg-table .reg-freeze-last {
+  left: 148px;
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
+  border-right: 1px solid #00d4ff;
+}
+
+.reg-table tr:hover td {
+  background: #252525;
+}
+
+.reg-table tr:hover td.reg-freeze {
   background: #252525;
 }
 
@@ -1379,15 +1721,29 @@ table button:hover {
 .reg-table input[type="date"],
 .reg-table input[type="number"],
 .reg-table select {
-  width: 100%;
-  min-width: 88px;
+  width: auto;
+  min-width: 0;
+  max-width: 160px;
   box-sizing: border-box;
-  background: #111;
+  background: transparent;
   color: #ddd;
-  border: 1px solid #00d4ff55;
-  border-radius: 4px;
-  padding: 4px 6px;
-  font-size: 13px;
+  border: none;
+  border-radius: 0;
+  padding: 0 2px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  height: 18px;
+}
+
+.reg-table input[type="text"]:focus,
+.reg-table input[type="email"]:focus,
+.reg-table input[type="date"]:focus,
+.reg-table input[type="number"]:focus,
+.reg-table select:focus {
+  outline: none;
+  background: #111;
+  border-bottom: 1px solid #00d4ff;
 }
 
 .reg-table input[type="checkbox"] {
@@ -1402,13 +1758,26 @@ table button:hover {
 
 .reg-table .reg-delete-btn {
   margin: 0;
-  padding: 4px 10px;
+  padding: 0;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
   font-size: 13px;
+  line-height: 1;
+  border-width: 1px;
+  border-radius: 0;
   white-space: nowrap;
   background: rgba(140, 40, 40, 0.95);
   border-color: rgba(255, 100, 100, 0.55);
   color: #ffb4b4;
-  box-shadow: 0 0 12px rgba(255, 80, 80, 0.25);
+  box-shadow: none;
+}
+
+.reg-table .reg-freeze-first input,
+.reg-table .reg-freeze-last input {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 .reg-table .reg-delete-btn:hover {
@@ -1971,6 +2340,18 @@ table button:hover {
     width: 100%;
   }
 
+  .event-details-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .event-details-actions .results-toggle {
+    justify-content: space-between;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
   .event-portal-section {
     flex-direction: column;
     align-items: stretch;
@@ -2004,6 +2385,9 @@ table button:hover {
     width: 100%;
     max-width: 100%;
     min-width: 0;
+    height: min(96dvh, 96vh);
+    min-height: 0;
+    max-height: min(96dvh, 96vh);
     overflow: hidden;
   }
 
@@ -2063,6 +2447,16 @@ table button:hover {
     gap: 10px;
   }
 
+  #eventCreationForm .event-creation-columns,
+  #eventEditForm .event-creation-columns {
+    grid-template-columns: 1fr;
+  }
+
+  #eventCreationForm .event-creation-events,
+  #eventEditForm .event-creation-events {
+    grid-template-columns: 1fr;
+  }
+
   #eventCreationOverlay .event-checkbox-grid,
   #eventRegistrationOverlay .event-checkbox-grid {
     display: flex;
@@ -2115,6 +2509,20 @@ table button:hover {
     margin: 12px 0 0;
     font-size: 14px;
     padding: 10px 12px;
+  }
+
+  #eventCreationForm .event-form-submit,
+  #eventEditForm .event-form-submit {
+    width: auto;
+    max-width: none;
+    align-self: center;
+    margin-top: auto;
+    margin-bottom: 0;
+  }
+
+  #eventCreationOverlay .large-modal-body,
+  #eventRegistrationOverlay .large-modal-body {
+    overflow-y: auto;
   }
 
   .draw-creation-modal-content {
@@ -2323,11 +2731,13 @@ table button:hover {
 
   .reg-table {
     font-size: 12px;
+    min-width: 0;
   }
 
   .reg-table th,
   .reg-table td {
-    padding: 8px 6px;
+    padding: 1px 6px;
+    font-size: 12px;
   }
 
   .tab-container {
